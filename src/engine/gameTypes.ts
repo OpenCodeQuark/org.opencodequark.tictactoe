@@ -58,10 +58,12 @@ export interface GameSettings {
   soundEnabled: boolean;
   hapticsEnabled: boolean;
   animationsEnabled: boolean;
-  theme: 'cyber-midnight' | 'neon-pulse';
+  theme: 'system' | 'dark' | 'light';
+  player1Name: string;
+  player2Name: string;
 }
 
-export type RootScreen = 
+export type RootScreen =
   | 'Splash'
   | 'Home'
   | 'GameSetup'
@@ -78,4 +80,3 @@ export interface GameSetupParams {
   difficulty?: AIDifficulty;
   firstTurn?: FirstTurnChoice;
 }
-

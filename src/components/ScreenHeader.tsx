@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
-import { colors } from '../theme/colors';
+import { useThemedStyles } from '../theme/ThemeContext';
+import type { Palette } from '../theme/colors';
 import { typography } from '../theme/typography';
 import { hapticsService } from '../services/hapticsService';
 
@@ -17,6 +18,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
   onBack,
   rightAction,
 }) => {
+  const styles = useThemedStyles(createStyles);
   const handleBack = () => {
     hapticsService.trigger('light');
     if (onBack) onBack();
@@ -61,77 +63,77 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    height: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.04)',
-  },
-  leftCol: {
-    width: 44,
-    justifyContent: 'center',
-  },
-  centerCol: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  rightCol: {
-    width: 44,
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-  },
-  title: {
-    ...typography.h3,
-    fontSize: 17,
-    color: colors.primaryText,
-    fontWeight: '700',
-  },
-  subtitle: {
-    ...typography.caption,
-    fontSize: 11,
-    color: colors.secondaryText,
-    marginTop: 1,
-  },
-  backButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: colors.cardBackground,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  backArrow: {
-    width: 14,
-    height: 14,
-    justifyContent: 'center',
-    alignItems: 'center',
-    position: 'relative',
-  },
-  arrowStem: {
-    width: 12,
-    height: 2,
-    backgroundColor: colors.primaryText,
-    borderRadius: 1,
-  },
-  arrowHead: {
-    position: 'absolute',
-    left: 0,
-    width: 7,
-    height: 7,
-    borderLeftWidth: 2,
-    borderTopWidth: 2,
-    borderColor: colors.primaryText,
-    transform: [{ rotate: '-45deg' }],
-  },
-  placeholder: {
-    width: 36,
-  },
-});
-
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    container: {
+      height: 56,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: 16,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.cardBorder,
+    },
+    leftCol: {
+      width: 44,
+      justifyContent: 'center',
+    },
+    centerCol: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    rightCol: {
+      width: 44,
+      alignItems: 'flex-end',
+      justifyContent: 'center',
+    },
+    title: {
+      ...typography.h3,
+      fontSize: 17,
+      color: colors.primaryText,
+      fontWeight: '700',
+    },
+    subtitle: {
+      ...typography.caption,
+      fontSize: 11,
+      color: colors.secondaryText,
+      marginTop: 1,
+    },
+    backButton: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      backgroundColor: colors.cardBackground,
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    backArrow: {
+      width: 14,
+      height: 14,
+      justifyContent: 'center',
+      alignItems: 'center',
+      position: 'relative',
+    },
+    arrowStem: {
+      width: 12,
+      height: 2,
+      backgroundColor: colors.primaryText,
+      borderRadius: 1,
+    },
+    arrowHead: {
+      position: 'absolute',
+      left: 0,
+      width: 7,
+      height: 7,
+      borderLeftWidth: 2,
+      borderTopWidth: 2,
+      borderColor: colors.primaryText,
+      transform: [{ rotate: '-45deg' }],
+    },
+    placeholder: {
+      width: 36,
+    },
+  });

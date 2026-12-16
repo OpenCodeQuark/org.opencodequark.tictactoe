@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { View, StyleSheet, Animated } from 'react-native';
 import { PlayerSymbol } from '../engine/gameTypes';
-import { colors } from '../theme/colors';
+import { useTheme } from '../theme/ThemeContext';
 
 interface AnimatedSymbolProps {
   symbol: PlayerSymbol;
@@ -16,13 +16,15 @@ export const AnimatedSymbol: React.FC<AnimatedSymbolProps> = ({
   isWinning = false,
   animate = true,
 }) => {
-  const scaleAnim = useRef(new Animated.Value(animate ? 0.3 : 1)).current;
-  const opacityAnim = useRef(new Animated.Value(animate ? 0 : 1)).current;
+  const { colors, animationsEnabled } = useTheme();
+  const shouldAnimate = animate && animationsEnabled;
+  const scaleAnim = useRef(new Animated.Value(shouldAnimate ? 0.3 : 1)).current;
+  const opacityAnim = useRef(new Animated.Value(shouldAnimate ? 0 : 1)).current;
   const pulseAnim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    if (animate) {
-      Animated.parallel([
+    if (shouldAnimate) {
+      const entrance = Animated.parallel([
         Animated.spring(scaleAnim, {
           toValue: 1,
           friction: 5,
@@ -34,13 +36,17 @@ export const AnimatedSymbol: React.FC<AnimatedSymbolProps> = ({
           duration: 180,
           useNativeDriver: true,
         }),
-      ]).start();
+      ]);
+      entrance.start();
+      return () => entrance.stop();
     }
-  }, [animate, scaleAnim, opacityAnim]);
+    scaleAnim.setValue(1);
+    opacityAnim.setValue(1);
+  }, [shouldAnimate, scaleAnim, opacityAnim]);
 
   useEffect(() => {
-    if (isWinning) {
-      Animated.loop(
+    if (isWinning && animationsEnabled) {
+      const pulse = Animated.loop(
         Animated.sequence([
           Animated.timing(pulseAnim, {
             toValue: 1.15,
@@ -52,12 +58,14 @@ export const AnimatedSymbol: React.FC<AnimatedSymbolProps> = ({
             duration: 400,
             useNativeDriver: true,
           }),
-        ])
-      ).start();
+        ]),
+      );
+      pulse.start();
+      return () => pulse.stop();
     } else {
       pulseAnim.setValue(1);
     }
-  }, [isWinning, pulseAnim]);
+  }, [isWinning, animationsEnabled, pulseAnim]);
 
   const barThickness = Math.max(5, Math.round(size * 0.14));
   const isX = symbol === 'X';
@@ -71,10 +79,7 @@ export const AnimatedSymbol: React.FC<AnimatedSymbolProps> = ({
         {
           width: size,
           height: size,
-          transform: [
-            { scale: scaleAnim },
-            { scale: pulseAnim },
-          ],
+          transform: [{ scale: scaleAnim }, { scale: pulseAnim }],
           opacity: opacityAnim,
         },
       ]}

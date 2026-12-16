@@ -1,15 +1,15 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   Pressable,
+  ScrollView,
+  BackHandler,
 } from 'react-native';
-import {
-  GameSetupParams,
-  PlayerSymbol,
-} from '../engine/gameTypes';
-import { colors } from '../theme/colors';
+import { GameSetupParams, PlayerSymbol } from '../engine/gameTypes';
+import { useTheme, useThemedStyles } from '../theme/ThemeContext';
+import type { Palette } from '../theme/colors';
 import { typography } from '../theme/typography';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { PlayerCard } from '../components/PlayerCard';
@@ -31,6 +31,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({
   onExit,
   onRecordHistory,
 }) => {
+  const { colors, animationsEnabled } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [showExitModal, setShowExitModal] = useState(false);
   const [showResultModal, setShowResultModal] = useState(false);
 
@@ -49,21 +51,36 @@ export const GameScreen: React.FC<GameScreenProps> = ({
     rematch,
     player1,
     player2,
-  } = useGame(params, (winner, moves) => {
-    onRecordHistory(winner, moves);
-    // Slight delay before opening modal to let user appreciate the winning line
-    setTimeout(() => {
-      setShowResultModal(true);
-    }, 900);
-  });
+  } = useGame(params, onRecordHistory);
 
-  const handleBackRequest = () => {
+  useEffect(() => {
+    setShowResultModal(false);
+    if (status !== 'won' && status !== 'draw') return;
+    const timer = setTimeout(
+      () => setShowResultModal(true),
+      animationsEnabled ? 650 : 0,
+    );
+    return () => clearTimeout(timer);
+  }, [status, animationsEnabled]);
+
+  const handleBackRequest = useCallback(() => {
     if (status === 'playing' && totalMoves > 0) {
       setShowExitModal(true);
     } else {
       onExit();
     }
-  };
+  }, [status, totalMoves, onExit]);
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener(
+      'hardwareBackPress',
+      () => {
+        handleBackRequest();
+        return true;
+      },
+    );
+    return () => subscription.remove();
+  }, [handleBackRequest]);
 
   const handleRematchFromModal = () => {
     setShowResultModal(false);
@@ -84,12 +101,14 @@ export const GameScreen: React.FC<GameScreenProps> = ({
       statusText = 'AI is calculating move...';
       statusColor = colors.secondaryAccent;
     } else {
-      const activeName = currentTurn === player1.symbol ? player1.name : player2.name;
+      const activeName =
+        currentTurn === player1.symbol ? player1.name : player2.name;
       statusText = `${activeName}'s Turn (${currentTurn})`;
       statusColor = currentTurn === 'X' ? colors.playerX : colors.playerO;
     }
   } else if (status === 'won') {
-    const winnerName = winInfo?.winner === player1.symbol ? player1.name : player2.name;
+    const winnerName =
+      winInfo?.winner === player1.symbol ? player1.name : player2.name;
     statusText = `${winnerName} Won!`;
     statusColor = winInfo?.winner === 'X' ? colors.playerX : colors.playerO;
   } else if (status === 'draw') {
@@ -98,9 +117,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
   }
 
   const difficultyTag =
-    params.mode === 'ai'
-      ? params.difficulty?.toUpperCase()
-      : 'PVP';
+    params.mode === 'ai' ? params.difficulty?.toUpperCase() : 'PVP';
 
   return (
     <View style={styles.container}>
@@ -123,7 +140,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         }
       />
 
-      <View style={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} bounces={false}>
         {/* Player Information Row */}
         <View style={styles.playersRow}>
           <PlayerCard
@@ -148,7 +165,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         </View>
 
         {/* Dynamic Status Banner */}
-        <View style={styles.statusBanner}>
+        <View style={styles.statusBanner} accessibilityLiveRegion="polite">
           <Text style={[styles.statusText, { color: statusColor }]}>
             {statusText}
           </Text>
@@ -167,41 +184,47 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         {/* Bottom Game Action Controls */}
         <View style={styles.controlsSection}>
           <View style={styles.controlsRow}>
-            <View style={{ flex: 1, marginRight: 6 }}>
+            <View style={styles.leftControl}>
               <GameButton
                 title="Undo"
                 variant="secondary"
-                size="md"
+                size="sm"
                 disabled={!canUndo}
                 onPress={undo}
               />
             </View>
 
-            <View style={{ flex: 1, marginHorizontal: 6 }}>
+            <View style={styles.middleControl}>
               <GameButton
                 title="Restart"
                 variant="outline"
-                size="md"
+                size="sm"
                 onPress={restart}
               />
             </View>
 
-            <View style={{ flex: 1, marginLeft: 6 }}>
+            <View style={styles.rightControl}>
               <GameButton
                 title="Exit"
                 variant="ghost"
-                size="md"
+                size="sm"
                 onPress={handleBackRequest}
               />
             </View>
           </View>
         </View>
-      </View>
+      </ScrollView>
 
       {/* Result Celebration Modal */}
       <GameResultModal
-        visible={showResultModal}
-        winner={status === 'won' ? winInfo?.winner ?? null : status === 'draw' ? 'draw' : null}
+        visible={showResultModal && status !== 'playing'}
+        winner={
+          status === 'won'
+            ? winInfo?.winner ?? null
+            : status === 'draw'
+            ? 'draw'
+            : null
+        }
         mode={params.mode}
         player1Name={player1.name}
         player2Name={player2.name}
@@ -229,84 +252,91 @@ export const GameScreen: React.FC<GameScreenProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  content: {
-    flex: 1,
-    paddingHorizontal: 16,
-    justifyContent: 'space-between',
-    paddingBottom: 24,
-  },
-  headerRestartBtn: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-    backgroundColor: colors.cardBackground,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-  },
-  headerRestartText: {
-    ...typography.caption,
-    fontSize: 10,
-    color: colors.secondaryText,
-    fontWeight: '800',
-  },
-  playersRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 12,
-  },
-  vsBadge: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: colors.cardBackgroundElevated,
-    borderWidth: 1,
-    borderColor: colors.cardBorderHighlight,
-    justifyContent: 'center',
-    alignItems: 'center',
-    zIndex: 2,
-    marginHorizontal: -4,
-  },
-  vsText: {
-    ...typography.caption,
-    fontSize: 9,
-    color: colors.mutedText,
-    fontWeight: '900',
-  },
-  statusBanner: {
-    backgroundColor: colors.cardBackground,
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 10,
-  },
-  statusText: {
-    ...typography.h4,
-    fontSize: 14,
-    fontWeight: '700',
-    letterSpacing: 0.3,
-  },
-  boardWrapper: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  controlsSection: {
-    paddingTop: 8,
-  },
-  controlsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-});
-
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    leftControl: { flex: 1, marginRight: 6 },
+    middleControl: { flex: 1, marginHorizontal: 6 },
+    rightControl: { flex: 1, marginLeft: 6 },
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    content: {
+      flexGrow: 1,
+      gap: 12,
+      width: '100%',
+      maxWidth: 620,
+      alignSelf: 'center',
+      paddingHorizontal: 16,
+      justifyContent: 'space-between',
+      paddingBottom: 24,
+    },
+    headerRestartBtn: {
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: 8,
+      backgroundColor: colors.cardBackground,
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+    },
+    headerRestartText: {
+      ...typography.caption,
+      fontSize: 10,
+      color: colors.secondaryText,
+      fontWeight: '800',
+    },
+    playersRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginTop: 12,
+    },
+    vsBadge: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      backgroundColor: colors.cardBackgroundElevated,
+      borderWidth: 1,
+      borderColor: colors.cardBorderHighlight,
+      justifyContent: 'center',
+      alignItems: 'center',
+      zIndex: 2,
+      marginHorizontal: -4,
+    },
+    vsText: {
+      ...typography.caption,
+      fontSize: 9,
+      color: colors.mutedText,
+      fontWeight: '900',
+    },
+    statusBanner: {
+      backgroundColor: colors.cardBackground,
+      borderRadius: 12,
+      paddingVertical: 10,
+      paddingHorizontal: 16,
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginTop: 10,
+    },
+    statusText: {
+      ...typography.h4,
+      fontSize: 14,
+      fontWeight: '700',
+      letterSpacing: 0.3,
+    },
+    boardWrapper: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    controlsSection: {
+      paddingTop: 8,
+    },
+    controlsRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+  });

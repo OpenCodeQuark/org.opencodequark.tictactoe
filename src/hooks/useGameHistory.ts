@@ -12,7 +12,7 @@ export function useGameHistory() {
     async function loadHistory() {
       const stored = await storageService.getItem<GameHistoryItem[]>(
         STORAGE_KEYS.HISTORY,
-        []
+        [],
       );
       setHistory(stored);
       setLoaded(true);
@@ -20,8 +20,14 @@ export function useGameHistory() {
     loadHistory();
   }, []);
 
+  useEffect(() => {
+    if (loaded) storageService.setItem(STORAGE_KEYS.HISTORY, history);
+  }, [loaded, history]);
+
   const addHistoryItem = useCallback(
-    async (item: Omit<GameHistoryItem, 'id' | 'timestamp' | 'dateFormatted'>) => {
+    async (
+      item: Omit<GameHistoryItem, 'id' | 'timestamp' | 'dateFormatted'>,
+    ) => {
       const now = new Date();
       const formattedDate = now.toLocaleDateString(undefined, {
         month: 'short',
@@ -32,23 +38,21 @@ export function useGameHistory() {
 
       const newItem: GameHistoryItem = {
         ...item,
-        id: `${Date.now()}-${Math.random().toString(36).substr(2, 6)}`,
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         timestamp: Date.now(),
         dateFormatted: formattedDate,
       };
 
       setHistory(prev => {
         const next = [newItem, ...prev].slice(0, MAX_HISTORY_ITEMS);
-        storageService.setItem(STORAGE_KEYS.HISTORY, next);
         return next;
       });
     },
-    []
+    [],
   );
 
   const clearHistory = useCallback(async () => {
     setHistory([]);
-    await storageService.setItem(STORAGE_KEYS.HISTORY, []);
   }, []);
 
   const getFilteredHistory = useCallback(
@@ -56,7 +60,7 @@ export function useGameHistory() {
       if (filter === 'all') return history;
       return history.filter(item => item.mode === filter);
     },
-    [history]
+    [history],
   );
 
   return {

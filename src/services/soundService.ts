@@ -1,3 +1,5 @@
+import { NativeModules, Platform } from 'react-native';
+
 export type SoundEffect =
   | 'move_x'
   | 'move_o'
@@ -7,22 +9,26 @@ export type SoundEffect =
   | 'restart';
 
 class SoundService {
-  private enabled: boolean = true;
-
+  private enabled = true;
   public setEnabled(enabled: boolean): void {
     this.enabled = enabled;
   }
-
+  public isAvailable(): boolean {
+    return (
+      Platform.OS === 'android' &&
+      typeof NativeModules.GameSound?.play === 'function'
+    );
+  }
   public isEnabled(): boolean {
     return this.enabled;
   }
-
-  public play(_effect: SoundEffect): void {
-    if (!this.enabled) return;
-    // Audio engine integration hook.
-    // In environments where raw sound asset files are packaged or synthesized,
-    // this plays the audio buffer safely without breaking imports.
+  public play(effect: SoundEffect): void {
+    if (!this.enabled || !this.isAvailable()) return;
+    try {
+      NativeModules.GameSound.play(effect);
+    } catch {
+      // Sound is optional; unsupported devices still play normally.
+    }
   }
 }
-
 export const soundService = new SoundService();

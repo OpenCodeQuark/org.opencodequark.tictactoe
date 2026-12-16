@@ -21,10 +21,30 @@ interface MoveRecord {
   cellIndex: number;
   symbol: PlayerSymbol;
 }
+interface RoundState {
+  board: BoardState;
+  currentTurn: PlayerSymbol;
+  status: GameStatus;
+  winInfo: WinInfo | null;
+  moves: MoveRecord[];
+  scores: { player1: number; player2: number; draws: number };
+}
+
+const initialRound = (
+  currentTurn: PlayerSymbol,
+  scores = { player1: 0, player2: 0, draws: 0 },
+): RoundState => ({
+  board: createInitialBoard(),
+  currentTurn,
+  status: 'playing',
+  winInfo: null,
+  moves: [],
+  scores,
+});
 
 export function useGame(
   params: GameSetupParams,
-  onGameEnd?: (winner: PlayerSymbol | 'draw', totalMoves: number) => void
+  onGameEnd?: (winner: PlayerSymbol | 'draw', totalMoves: number) => void,
 ) {
   const {
     mode,
@@ -34,279 +54,134 @@ export function useGame(
     difficulty = 'medium',
     firstTurn = 'player1',
   } = params;
-
   const player2Symbol = getOpponentSymbol(player1Symbol);
-  const aiSymbol = player2Symbol;
-
-  // Determine who plays first
   const getStartingSymbol = useCallback((): PlayerSymbol => {
     if (firstTurn === 'player1') return player1Symbol;
     if (firstTurn === 'player2') return player2Symbol;
     return Math.random() < 0.5 ? player1Symbol : player2Symbol;
   }, [firstTurn, player1Symbol, player2Symbol]);
-
-  const [board, setBoard] = useState<BoardState>(createInitialBoard);
-  const [currentTurn, setCurrentTurn] = useState<PlayerSymbol>(getStartingSymbol);
-  const [status, setStatus] = useState<GameStatus>('playing');
-  const [winInfo, setWinInfo] = useState<WinInfo | null>(null);
-  const [isAIThinking, setIsAIThinking] = useState(false);
-  const [moveHistory, setMoveHistory] = useState<MoveRecord[]>([]);
-
-  const [scores, setScores] = useState({
-    player1: 0,
-    player2: 0,
-    draws: 0,
-  });
-
-  // Ref to hold timeouts
-  const aiTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const gameEndedReportedRef = useRef(false);
-
-  // Clear pending timers on unmount
+  const [round, setRound] = useState(() => initialRound(getStartingSymbol()));
+  const latest = useRef(round);
+  const onEndRef = useRef(onGameEnd);
   useEffect(() => {
-    return () => {
-      if (aiTimerRef.current) {
-        clearTimeout(aiTimerRef.current);
-      }
-    };
+    onEndRef.current = onGameEnd;
+  }, [onGameEnd]);
+
+  const commit = useCallback((next: RoundState) => {
+    // A second tap in the same render must see the first tap's board.
+    latest.current = next;
+    setRound(next);
   }, []);
 
-  const handleGameEnd = useCallback(
-    (winner: PlayerSymbol | 'draw', movesCount: number) => {
-      if (gameEndedReportedRef.current) return;
-      gameEndedReportedRef.current = true;
+  const applyMove = useCallback(
+    (index: number, source: 'human' | 'ai') => {
+      const previous = latest.current;
+      const aiTurn = mode === 'ai' && previous.currentTurn === player2Symbol;
+      if (
+        previous.status !== 'playing' ||
+        !isValidMove(previous.board, index) ||
+        (source === 'ai') !== aiTurn
+      )
+        return;
+      const symbol = previous.currentTurn;
+      const board = [...previous.board];
+      board[index] = symbol;
+      const moves = [...previous.moves, { cellIndex: index, symbol }];
+      const winInfo = checkWinner(board);
+      const status = winInfo ? 'won' : isBoardFull(board) ? 'draw' : 'playing';
+      const scores = { ...previous.scores };
+      if (status === 'draw') scores.draws += 1;
+      if (status === 'won')
+        scores[symbol === player1Symbol ? 'player1' : 'player2'] += 1;
 
-      if (winner === 'draw') {
-        setScores(s => ({ ...s, draws: s.draws + 1 }));
-        hapticsService.trigger('warning');
-        soundService.play('draw');
-      } else {
-        if (winner === player1Symbol) {
-          setScores(s => ({ ...s, player1: s.player1 + 1 }));
-        } else {
-          setScores(s => ({ ...s, player2: s.player2 + 1 }));
-        }
-        hapticsService.trigger('success');
-        soundService.play('win');
-      }
-
-      if (onGameEnd) {
-        onGameEnd(winner, movesCount);
-      }
-    },
-    [onGameEnd, player1Symbol]
-  );
-
-  // Trigger AI move when it's AI's turn
-  useEffect(() => {
-    if (
-      mode === 'ai' &&
-      status === 'playing' &&
-      currentTurn === aiSymbol &&
-      !isAIThinking
-    ) {
-      setIsAIThinking(true);
-
-      aiTimerRef.current = setTimeout(() => {
-        setBoard(currentBoard => {
-          // Double check status and board state
-          if (status !== 'playing' && checkWinner(currentBoard)) {
-            setIsAIThinking(false);
-            return currentBoard;
-          }
-
-          const aiMoveIndex = getAIMove(currentBoard, aiSymbol, difficulty);
-          if (aiMoveIndex === -1 || !isValidMove(currentBoard, aiMoveIndex)) {
-            setIsAIThinking(false);
-            return currentBoard;
-          }
-
-          const newBoard = [...currentBoard];
-          newBoard[aiMoveIndex] = aiSymbol;
-
-          setMoveHistory(prev => [
-            ...prev,
-            { cellIndex: aiMoveIndex, symbol: aiSymbol },
-          ]);
-
-          hapticsService.trigger('light');
-          soundService.play(aiSymbol === 'X' ? 'move_x' : 'move_o');
-
-          const win = checkWinner(newBoard);
-          if (win) {
-            setWinInfo(win);
-            setStatus('won');
-            setIsAIThinking(false);
-            handleGameEnd(aiSymbol, moveHistory.length + 1);
-            return newBoard;
-          }
-
-          if (isBoardFull(newBoard)) {
-            setStatus('draw');
-            setIsAIThinking(false);
-            handleGameEnd('draw', newBoard.filter(c => c !== null).length);
-            return newBoard;
-          }
-
-          setCurrentTurn(player1Symbol);
-          setIsAIThinking(false);
-          return newBoard;
-        });
-      }, 550);
-    }
-  }, [
-    board,
-    currentTurn,
-    status,
-    mode,
-    aiSymbol,
-    difficulty,
-    isAIThinking,
-    player1Symbol,
-    handleGameEnd,
-    moveHistory.length,
-  ]);
-
-  // Human player move handler
-  const makeMove = useCallback(
-    (index: number) => {
-      if (status !== 'playing') return;
-      if (!isValidMove(board, index)) return;
-      if (mode === 'ai' && (currentTurn === aiSymbol || isAIThinking)) return;
-
-      const newBoard = [...board];
-      newBoard[index] = currentTurn;
-
-      const newHistory = [...moveHistory, { cellIndex: index, symbol: currentTurn }];
-      setMoveHistory(newHistory);
-      setBoard(newBoard);
-
+      commit({
+        board,
+        moves,
+        status,
+        winInfo,
+        scores,
+        currentTurn: status === 'playing' ? getOpponentSymbol(symbol) : symbol,
+      });
       hapticsService.trigger('light');
-      soundService.play(currentTurn === 'X' ? 'move_x' : 'move_o');
-
-      const win = checkWinner(newBoard);
-      if (win) {
-        setWinInfo(win);
-        setStatus('won');
-        handleGameEnd(currentTurn, newHistory.length);
-        return;
+      soundService.play(symbol === 'X' ? 'move_x' : 'move_o');
+      if (status !== 'playing') {
+        hapticsService.trigger(status === 'draw' ? 'warning' : 'success');
+        soundService.play(status === 'draw' ? 'draw' : 'win');
+        onEndRef.current?.(winInfo?.winner ?? 'draw', moves.length);
       }
-
-      if (isBoardFull(newBoard)) {
-        setStatus('draw');
-        handleGameEnd('draw', newHistory.length);
-        return;
-      }
-
-      const nextTurn = getOpponentSymbol(currentTurn);
-      setCurrentTurn(nextTurn);
     },
-    [
-      board,
-      currentTurn,
-      status,
-      mode,
-      aiSymbol,
-      isAIThinking,
-      moveHistory,
-      handleGameEnd,
-    ]
+    [mode, player1Symbol, player2Symbol, commit],
   );
 
-  // Undo move
+  const isAIThinking =
+    mode === 'ai' &&
+    round.status === 'playing' &&
+    round.currentTurn === player2Symbol;
+  useEffect(() => {
+    if (!isAIThinking) return;
+    const timer = setTimeout(() => {
+      // Restart, undo or unmount invalidates an in-flight opponent turn.
+      if (latest.current !== round) return;
+      const move = getAIMove([...round.board], player2Symbol, difficulty);
+      if (move !== -1) applyMove(move, 'ai');
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [round, isAIThinking, player2Symbol, difficulty, applyMove]);
+
+  const makeMove = useCallback(
+    (index: number) => applyMove(index, 'human'),
+    [applyMove],
+  );
+
   const undo = useCallback(() => {
-    if (moveHistory.length === 0 || isAIThinking) return;
-
-    if (aiTimerRef.current) {
-      clearTimeout(aiTimerRef.current);
-      setIsAIThinking(false);
-    }
-
+    const previous = latest.current;
+    if (previous.status !== 'playing' || previous.moves.length === 0) return;
+    let index = previous.moves.length - 1;
     if (mode === 'ai') {
-      // In AI mode, undo the human move and AI move together
-      // If AI won or human made the last move:
-      const stepsToUndo = moveHistory.length % 2 === 0 ? 2 : 1;
-      const targetHistory = moveHistory.slice(0, Math.max(0, moveHistory.length - stepsToUndo));
-      
-      const restoredBoard = createInitialBoard();
-      targetHistory.forEach(record => {
-        restoredBoard[record.cellIndex] = record.symbol;
-      });
-
-      setBoard(restoredBoard);
-      setMoveHistory(targetHistory);
-      setCurrentTurn(player1Symbol);
-      setStatus('playing');
-      setWinInfo(null);
-      gameEndedReportedRef.current = false;
-      hapticsService.trigger('medium');
-    } else {
-      // In PvP mode, undo the single last move
-      const targetHistory = moveHistory.slice(0, moveHistory.length - 1);
-      const restoredBoard = createInitialBoard();
-      targetHistory.forEach(record => {
-        restoredBoard[record.cellIndex] = record.symbol;
-      });
-
-      const lastMove = moveHistory[moveHistory.length - 1];
-      setBoard(restoredBoard);
-      setMoveHistory(targetHistory);
-      setCurrentTurn(lastMove.symbol);
-      setStatus('playing');
-      setWinInfo(null);
-      gameEndedReportedRef.current = false;
-      hapticsService.trigger('medium');
+      while (index >= 0 && previous.moves[index].symbol !== player1Symbol)
+        index--;
     }
-  }, [moveHistory, isAIThinking, mode, player1Symbol]);
+    if (index < 0) return;
+    const moves = previous.moves.slice(0, index);
+    const board = createInitialBoard();
+    moves.forEach(move => {
+      board[move.cellIndex] = move.symbol;
+    });
+    commit({
+      ...previous,
+      board,
+      moves,
+      currentTurn: previous.moves[index].symbol,
+    });
+    hapticsService.trigger('medium');
+  }, [mode, player1Symbol, commit]);
 
-  // Restart board (keeps scores)
   const restart = useCallback(() => {
-    if (aiTimerRef.current) {
-      clearTimeout(aiTimerRef.current);
-    }
-    setBoard(createInitialBoard());
-    setWinInfo(null);
-    setMoveHistory([]);
-    setIsAIThinking(false);
-    setStatus('playing');
-    gameEndedReportedRef.current = false;
-    setCurrentTurn(getStartingSymbol());
+    commit(initialRound(getStartingSymbol(), latest.current.scores));
     hapticsService.trigger('medium');
     soundService.play('restart');
-  }, [getStartingSymbol]);
-
-  // Rematch (reset board and alternate starter if desired)
-  const rematch = useCallback(() => {
-    restart();
-  }, [restart]);
+  }, [commit, getStartingSymbol]);
 
   const canUndo =
-    status === 'playing' &&
-    moveHistory.length > (mode === 'ai' ? 1 : 0) &&
-    !isAIThinking;
+    round.status === 'playing' &&
+    (mode === 'pvp'
+      ? round.moves.length > 0
+      : round.moves.some(move => move.symbol === player1Symbol));
 
   return {
-    board,
-    currentTurn,
-    status,
-    winInfo,
-    scores,
+    board: round.board,
+    currentTurn: round.currentTurn,
+    status: round.status,
+    winInfo: round.winInfo,
+    scores: round.scores,
     isAIThinking,
     canUndo,
-    totalMoves: moveHistory.length,
+    totalMoves: round.moves.length,
     makeMove,
     undo,
     restart,
-    rematch,
-    player1: {
-      name: player1Name,
-      symbol: player1Symbol,
-      isAI: false,
-    },
-    player2: {
-      name: player2Name,
-      symbol: player2Symbol,
-      isAI: mode === 'ai',
-    },
+    rematch: restart,
+    player1: { name: player1Name, symbol: player1Symbol, isAI: false },
+    player2: { name: player2Name, symbol: player2Symbol, isAI: mode === 'ai' },
   };
 }

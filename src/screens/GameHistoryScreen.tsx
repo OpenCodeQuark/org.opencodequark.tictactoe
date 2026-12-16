@@ -1,13 +1,8 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  FlatList,
-  Pressable,
-} from 'react-native';
+import { View, Text, StyleSheet, FlatList, Pressable } from 'react-native';
 import { GameHistoryItem, PlayerSymbol } from '../engine/gameTypes';
-import { colors } from '../theme/colors';
+import { useTheme, useThemedStyles } from '../theme/ThemeContext';
+import type { Palette } from '../theme/colors';
 import { typography } from '../theme/typography';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { ConfirmModal } from '../components/ConfirmModal';
@@ -25,13 +20,13 @@ export const GameHistoryScreen: React.FC<GameHistoryScreenProps> = ({
   onBack,
   onClearHistory,
 }) => {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [filter, setFilter] = useState<'all' | 'pvp' | 'ai'>('all');
   const [showClearModal, setShowClearModal] = useState(false);
 
   const filteredData =
-    filter === 'all'
-      ? history
-      : history.filter(item => item.mode === filter);
+    filter === 'all' ? history : history.filter(item => item.mode === filter);
 
   const renderItem = ({ item }: { item: GameHistoryItem }) => {
     const isDraw = item.winner === 'draw';
@@ -55,7 +50,11 @@ export const GameHistoryScreen: React.FC<GameHistoryScreenProps> = ({
                 },
               ]}
             >
-              <AnimatedSymbol symbol={item.winner as PlayerSymbol} size={24} animate={false} />
+              <AnimatedSymbol
+                symbol={item.winner as PlayerSymbol}
+                size={24}
+                animate={false}
+              />
             </View>
           )}
         </View>
@@ -74,15 +73,19 @@ export const GameHistoryScreen: React.FC<GameHistoryScreenProps> = ({
                 styles.modeTag,
                 {
                   backgroundColor: isPvP
-                    ? 'rgba(128, 103, 255, 0.15)'
-                    : 'rgba(53, 200, 255, 0.15)',
+                    ? colors.primaryAccentGlow
+                    : colors.secondaryAccentGlow,
                 },
               ]}
             >
               <Text
                 style={[
                   styles.modeTagText,
-                  { color: isPvP ? colors.primaryAccent : colors.secondaryAccent },
+                  {
+                    color: isPvP
+                      ? colors.primaryAccent
+                      : colors.secondaryAccent,
+                  },
                 ]}
               >
                 {isPvP ? 'FRIENDS' : `AI (${item.difficulty?.toUpperCase()})`}
@@ -151,10 +154,7 @@ export const GameHistoryScreen: React.FC<GameHistoryScreenProps> = ({
                 hapticsService.trigger('light');
                 setFilter(tab.key as any);
               }}
-              style={[
-                styles.filterTab,
-                isSelected && styles.filterTabActive,
-              ]}
+              style={[styles.filterTab, isSelected && styles.filterTabActive]}
             >
               <Text
                 style={[
@@ -177,7 +177,8 @@ export const GameHistoryScreen: React.FC<GameHistoryScreenProps> = ({
           </View>
           <Text style={styles.emptyTitle}>No Games Yet</Text>
           <Text style={styles.emptySubtitle}>
-            Play a match against friends or AI to start logging your gameplay history!
+            Play a match against friends or AI to start logging your gameplay
+            history!
           </Text>
         </View>
       ) : (
@@ -208,166 +209,167 @@ export const GameHistoryScreen: React.FC<GameHistoryScreenProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  clearBtn: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-    backgroundColor: colors.cardBackground,
-    borderWidth: 1,
-    borderColor: colors.danger,
-  },
-  clearBtnText: {
-    ...typography.caption,
-    fontSize: 10,
-    color: colors.danger,
-    fontWeight: '800',
-  },
-  filterBar: {
-    flexDirection: 'row',
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    gap: 8,
-  },
-  filterTab: {
-    flex: 1,
-    paddingVertical: 8,
-    borderRadius: 12,
-    backgroundColor: colors.cardBackground,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  filterTabActive: {
-    borderColor: colors.primaryAccent,
-    backgroundColor: 'rgba(128, 103, 255, 0.16)',
-  },
-  filterTabText: {
-    ...typography.caption,
-    color: colors.secondaryText,
-    fontSize: 11,
-  },
-  filterTabTextActive: {
-    color: colors.primaryText,
-    fontWeight: '800',
-  },
-  listContent: {
-    paddingHorizontal: 20,
-    paddingBottom: 32,
-    paddingTop: 4,
-    gap: 10,
-  },
-  historyCard: {
-    backgroundColor: colors.cardBackground,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-    padding: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  cardLeft: {
-    marginRight: 12,
-  },
-  winnerBadge: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  drawBadge: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: colors.warningBg,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  drawBadgeText: {
-    ...typography.caption,
-    fontSize: 9,
-    fontWeight: '900',
-    color: colors.warning,
-  },
-  cardCenter: {
-    flex: 1,
-  },
-  playersRow: {
-    marginBottom: 4,
-  },
-  playersText: {
-    ...typography.h4,
-    fontSize: 14,
-    color: colors.primaryText,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  modeTag: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  modeTagText: {
-    ...typography.caption,
-    fontSize: 9,
-    fontWeight: '800',
-  },
-  dateText: {
-    ...typography.caption,
-    color: colors.mutedText,
-    fontSize: 10,
-  },
-  cardRight: {
-    alignItems: 'flex-end',
-    marginLeft: 8,
-  },
-  winnerText: {
-    ...typography.caption,
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  movesText: {
-    ...typography.caption,
-    fontSize: 10,
-    color: colors.mutedText,
-    marginTop: 2,
-  },
-  emptyContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 36,
-  },
-  emptyIconCircle: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: colors.cardBackground,
-    borderWidth: 1.5,
-    borderColor: colors.cardBorderHighlight,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  emptyTitle: {
-    ...typography.h2,
-    fontSize: 20,
-    color: colors.primaryText,
-    marginBottom: 8,
-  },
-  emptySubtitle: {
-    ...typography.bodyMedium,
-    color: colors.secondaryText,
-    textAlign: 'center',
-    lineHeight: 22,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    clearBtn: {
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: 8,
+      backgroundColor: colors.cardBackground,
+      borderWidth: 1,
+      borderColor: colors.danger,
+    },
+    clearBtnText: {
+      ...typography.caption,
+      fontSize: 10,
+      color: colors.danger,
+      fontWeight: '800',
+    },
+    filterBar: {
+      flexDirection: 'row',
+      paddingHorizontal: 20,
+      paddingVertical: 12,
+      gap: 8,
+    },
+    filterTab: {
+      flex: 1,
+      paddingVertical: 8,
+      borderRadius: 12,
+      backgroundColor: colors.cardBackground,
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    filterTabActive: {
+      borderColor: colors.primaryAccent,
+      backgroundColor: colors.primaryAccentGlow,
+    },
+    filterTabText: {
+      ...typography.caption,
+      color: colors.secondaryText,
+      fontSize: 11,
+    },
+    filterTabTextActive: {
+      color: colors.primaryText,
+      fontWeight: '800',
+    },
+    listContent: {
+      paddingHorizontal: 20,
+      paddingBottom: 32,
+      paddingTop: 4,
+      gap: 10,
+    },
+    historyCard: {
+      backgroundColor: colors.cardBackground,
+      borderRadius: 18,
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+      padding: 14,
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    cardLeft: {
+      marginRight: 12,
+    },
+    winnerBadge: {
+      width: 40,
+      height: 40,
+      borderRadius: 12,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    drawBadge: {
+      width: 40,
+      height: 40,
+      borderRadius: 12,
+      backgroundColor: colors.warningBg,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    drawBadgeText: {
+      ...typography.caption,
+      fontSize: 9,
+      fontWeight: '900',
+      color: colors.warning,
+    },
+    cardCenter: {
+      flex: 1,
+    },
+    playersRow: {
+      marginBottom: 4,
+    },
+    playersText: {
+      ...typography.h4,
+      fontSize: 14,
+      color: colors.primaryText,
+    },
+    metaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+    modeTag: {
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      borderRadius: 6,
+    },
+    modeTagText: {
+      ...typography.caption,
+      fontSize: 9,
+      fontWeight: '800',
+    },
+    dateText: {
+      ...typography.caption,
+      color: colors.mutedText,
+      fontSize: 10,
+    },
+    cardRight: {
+      alignItems: 'flex-end',
+      marginLeft: 8,
+    },
+    winnerText: {
+      ...typography.caption,
+      fontSize: 12,
+      fontWeight: '800',
+    },
+    movesText: {
+      ...typography.caption,
+      fontSize: 10,
+      color: colors.mutedText,
+      marginTop: 2,
+    },
+    emptyContainer: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: 36,
+    },
+    emptyIconCircle: {
+      width: 72,
+      height: 72,
+      borderRadius: 36,
+      backgroundColor: colors.cardBackground,
+      borderWidth: 1.5,
+      borderColor: colors.cardBorderHighlight,
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginBottom: 16,
+    },
+    emptyTitle: {
+      ...typography.h2,
+      fontSize: 20,
+      color: colors.primaryText,
+      marginBottom: 8,
+    },
+    emptySubtitle: {
+      ...typography.bodyMedium,
+      color: colors.secondaryText,
+      textAlign: 'center',
+      lineHeight: 22,
+    },
+  });
