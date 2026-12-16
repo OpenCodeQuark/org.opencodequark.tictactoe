@@ -38,7 +38,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools platforms;android-37 build-tools;37.0.0'
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
           log-accepted-android-sdk-licenses: 'false'
       - name: Diagnose Android toolchain
         run: |
@@ -46,8 +46,8 @@ jobs:
           java -version
           echo "ANDROID_HOME=$ANDROID_HOME"
           sdkmanager --version
-          test -d "$ANDROID_HOME/platforms/android-37"
-          test -x "$ANDROID_HOME/build-tools/37.0.0/apksigner"
+          test -d "$ANDROID_HOME/platforms/android-36"
+          test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
       - name: Install dependencies
         run: npm ci
       - name: Validate source
@@ -86,7 +86,7 @@ jobs:
           AAB=android/app/build/outputs/bundle/release/app-release.aab
           test -s "$APK"
           test -s "$AAB"
-          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK"
           keytool -list -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$EXPECTED_ALIAS" | grep -F "$EXPECTED_ALIAS"
           mkdir -p release-assets
           cp "$APK" "release-assets/tictactoe-${GITHUB_RUN_NUMBER}.apk"
