@@ -72,11 +72,14 @@ jobs:
           echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
           echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
           echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
+      - name: Diagnose Gradle plugin portal connectivity
+        run: |
+          curl --location --retry 3 --connect-timeout 15 --max-time 60 --fail --silent --show-error --output /dev/null --write-out "Plugin marker HTTP %{http_code}\\n" "https://plugins.gradle.org/m2/org/gradle/toolchains/foojay-resolver-convention/org.gradle.toolchains.foojay-resolver-convention.gradle.plugin/1.0.0/org.gradle.toolchains.foojay-resolver-convention.gradle.plugin-1.0.0.pom"
       - name: Build signed APK and AAB
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon :app:assembleRelease :app:bundleRelease
+          ./gradlew --no-daemon --stacktrace --info :app:assembleRelease :app:bundleRelease
       - name: Verify output and upload certificate
         env:
           EXPECTED_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
