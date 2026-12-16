@@ -1,12 +1,7 @@
 import React, { useRef } from 'react';
-import {
-  Pressable,
-  Text,
-  View,
-  StyleSheet,
-  Animated,
-} from 'react-native';
-import { colors } from '../theme/colors';
+import { Pressable, Text, View, StyleSheet, Animated } from 'react-native';
+import { useTheme, useThemedStyles } from '../theme/ThemeContext';
+import type { Palette } from '../theme/colors';
 import { typography } from '../theme/typography';
 import { hapticsService } from '../services/hapticsService';
 import { AnimatedSymbol } from './AnimatedSymbol';
@@ -26,9 +21,12 @@ export const GameModeCard: React.FC<GameModeCardProps> = ({
   mode,
   onPress,
 }) => {
+  const { colors, animationsEnabled } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const scaleAnim = useRef(new Animated.Value(1)).current;
 
   const handlePressIn = () => {
+    if (!animationsEnabled) return;
     Animated.spring(scaleAnim, {
       toValue: 0.97,
       useNativeDriver: true,
@@ -36,6 +34,7 @@ export const GameModeCard: React.FC<GameModeCardProps> = ({
   };
 
   const handlePressOut = () => {
+    if (!animationsEnabled) return;
     Animated.spring(scaleAnim, {
       toValue: 1,
       friction: 4,
@@ -51,10 +50,14 @@ export const GameModeCard: React.FC<GameModeCardProps> = ({
 
   const isPvP = mode === 'pvp';
   const accentColor = isPvP ? colors.primaryAccent : colors.secondaryAccent;
-  const glowColor = isPvP ? colors.primaryAccentGlow : colors.secondaryAccentGlow;
+  const glowColor = isPvP
+    ? colors.primaryAccentGlow
+    : colors.secondaryAccentGlow;
 
   return (
-    <Animated.View style={[styles.wrapper, { transform: [{ scale: scaleAnim }] }]}>
+    <Animated.View
+      style={[styles.wrapper, { transform: [{ scale: scaleAnim }] }]}
+    >
       <Pressable
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
@@ -62,7 +65,9 @@ export const GameModeCard: React.FC<GameModeCardProps> = ({
         style={[
           styles.card,
           {
-            borderColor: isPvP ? 'rgba(128, 103, 255, 0.4)' : 'rgba(53, 200, 255, 0.4)',
+            borderColor: isPvP
+              ? colors.primaryAccentGlow
+              : colors.secondaryAccentGlow,
             shadowColor: glowColor,
           },
         ]}
@@ -85,11 +90,11 @@ export const GameModeCard: React.FC<GameModeCardProps> = ({
               styles.visualBadge,
               {
                 backgroundColor: isPvP
-                  ? 'rgba(128, 103, 255, 0.16)'
-                  : 'rgba(53, 200, 255, 0.16)',
+                  ? colors.primaryAccentGlow
+                  : colors.secondaryAccentGlow,
                 borderColor: isPvP
-                  ? 'rgba(128, 103, 255, 0.35)'
-                  : 'rgba(53, 200, 255, 0.35)',
+                  ? colors.primaryAccentGlow
+                  : colors.secondaryAccentGlow,
               },
             ]}
           >
@@ -104,13 +109,33 @@ export const GameModeCard: React.FC<GameModeCardProps> = ({
               </View>
             ) : (
               <View style={styles.aiVisual}>
-                <View style={[styles.robotAntenna, { backgroundColor: accentColor }]} />
+                <View
+                  style={[
+                    styles.robotAntenna,
+                    { backgroundColor: accentColor },
+                  ]}
+                />
                 <View style={[styles.robotHead, { borderColor: accentColor }]}>
                   <View style={styles.robotEyesRow}>
-                    <View style={[styles.robotEye, { backgroundColor: accentColor }]} />
-                    <View style={[styles.robotEye, { backgroundColor: accentColor }]} />
+                    <View
+                      style={[
+                        styles.robotEye,
+                        { backgroundColor: accentColor },
+                      ]}
+                    />
+                    <View
+                      style={[
+                        styles.robotEye,
+                        { backgroundColor: accentColor },
+                      ]}
+                    />
                   </View>
-                  <View style={[styles.robotMouth, { backgroundColor: accentColor }]} />
+                  <View
+                    style={[
+                      styles.robotMouth,
+                      { backgroundColor: accentColor },
+                    ]}
+                  />
                 </View>
               </View>
             )}
@@ -139,144 +164,145 @@ export const GameModeCard: React.FC<GameModeCardProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  wrapper: {
-    width: '100%',
-    marginVertical: 7,
-  },
-  card: {
-    backgroundColor: colors.cardBackground,
-    borderRadius: 24,
-    padding: 16,
-    borderWidth: 1.5,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.45,
-    shadowRadius: 16,
-    elevation: 8,
-    position: 'relative',
-    overflow: 'hidden',
-  },
-  watermark: {
-    position: 'absolute',
-    right: -20,
-    top: -15,
-    opacity: 0.06,
-    zIndex: 0,
-  },
-  contentRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    zIndex: 1,
-  },
-  visualBadge: {
-    width: 62,
-    height: 62,
-    borderRadius: 20,
-    borderWidth: 1.5,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 14,
-  },
-  pvpVisual: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  symbolLeft: {
-    marginRight: -6,
-    zIndex: 2,
-  },
-  symbolRight: {
-    marginLeft: -6,
-    zIndex: 1,
-  },
-  aiVisual: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  robotAntenna: {
-    width: 4,
-    height: 6,
-    borderRadius: 2,
-    marginBottom: 2,
-  },
-  robotHead: {
-    width: 32,
-    height: 26,
-    borderRadius: 8,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    paddingVertical: 3,
-  },
-  robotEyesRow: {
-    flexDirection: 'row',
-    width: '60%',
-    justifyContent: 'space-between',
-  },
-  robotEye: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
-  },
-  robotMouth: {
-    width: 12,
-    height: 2,
-    borderRadius: 1,
-  },
-  textColumn: {
-    flex: 1,
-    paddingRight: 8,
-  },
-  tagRow: {
-    flexDirection: 'row',
-    marginBottom: 4,
-  },
-  modeTag: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  modeTagText: {
-    color: '#090D1A',
-    fontSize: 9,
-    fontWeight: '900',
-    letterSpacing: 0.6,
-  },
-  title: {
-    ...typography.h3,
-    fontSize: 18,
-    color: colors.primaryText,
-    marginBottom: 2,
-  },
-  subtitle: {
-    ...typography.bodySmall,
-    color: colors.secondaryText,
-    fontSize: 12,
-    lineHeight: 16,
-  },
-  playPill: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: colors.cardBackgroundElevated,
-    borderWidth: 1.5,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginLeft: 6,
-  },
-  playArrow: {
-    width: 10,
-    height: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  arrowHead: {
-    width: 8,
-    height: 8,
-    borderRightWidth: 2.5,
-    borderTopWidth: 2.5,
-    transform: [{ rotate: '45deg' }],
-    marginLeft: -2,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    wrapper: {
+      width: '100%',
+      marginVertical: 7,
+    },
+    card: {
+      backgroundColor: colors.cardBackground,
+      borderRadius: 24,
+      padding: 16,
+      borderWidth: 1.5,
+      shadowOffset: { width: 0, height: 6 },
+      shadowOpacity: 0.45,
+      shadowRadius: 16,
+      elevation: 8,
+      position: 'relative',
+      overflow: 'hidden',
+    },
+    watermark: {
+      position: 'absolute',
+      right: -20,
+      top: -15,
+      opacity: 0.06,
+      zIndex: 0,
+    },
+    contentRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      zIndex: 1,
+    },
+    visualBadge: {
+      width: 62,
+      height: 62,
+      borderRadius: 20,
+      borderWidth: 1.5,
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginRight: 14,
+    },
+    pvpVisual: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    symbolLeft: {
+      marginRight: -6,
+      zIndex: 2,
+    },
+    symbolRight: {
+      marginLeft: -6,
+      zIndex: 1,
+    },
+    aiVisual: {
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    robotAntenna: {
+      width: 4,
+      height: 6,
+      borderRadius: 2,
+      marginBottom: 2,
+    },
+    robotHead: {
+      width: 32,
+      height: 26,
+      borderRadius: 8,
+      borderWidth: 2,
+      alignItems: 'center',
+      justifyContent: 'space-around',
+      paddingVertical: 3,
+    },
+    robotEyesRow: {
+      flexDirection: 'row',
+      width: '60%',
+      justifyContent: 'space-between',
+    },
+    robotEye: {
+      width: 5,
+      height: 5,
+      borderRadius: 2.5,
+    },
+    robotMouth: {
+      width: 12,
+      height: 2,
+      borderRadius: 1,
+    },
+    textColumn: {
+      flex: 1,
+      paddingRight: 8,
+    },
+    tagRow: {
+      flexDirection: 'row',
+      marginBottom: 4,
+    },
+    modeTag: {
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+      borderRadius: 6,
+    },
+    modeTagText: {
+      color: colors.onAccent,
+      fontSize: 9,
+      fontWeight: '900',
+      letterSpacing: 0.6,
+    },
+    title: {
+      ...typography.h3,
+      fontSize: 18,
+      color: colors.primaryText,
+      marginBottom: 2,
+    },
+    subtitle: {
+      ...typography.bodySmall,
+      color: colors.secondaryText,
+      fontSize: 12,
+      lineHeight: 16,
+    },
+    playPill: {
+      width: 38,
+      height: 38,
+      borderRadius: 19,
+      backgroundColor: colors.cardBackgroundElevated,
+      borderWidth: 1.5,
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginLeft: 6,
+    },
+    playArrow: {
+      width: 10,
+      height: 10,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    arrowHead: {
+      width: 8,
+      height: 8,
+      borderRightWidth: 2.5,
+      borderTopWidth: 2.5,
+      transform: [{ rotate: '45deg' }],
+      marginLeft: -2,
+    },
+  });

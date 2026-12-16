@@ -1,12 +1,7 @@
 import React from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-} from 'react-native';
-import { colors } from '../theme/colors';
+import { Modal, View, Text, StyleSheet, Pressable } from 'react-native';
+import { useTheme, useThemedStyles } from '../theme/ThemeContext';
+import type { Palette } from '../theme/colors';
 import { typography } from '../theme/typography';
 import { GameButton } from './GameButton';
 
@@ -31,11 +26,13 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   onConfirm,
   onCancel,
 }) => {
+  const styles = useThemedStyles(createStyles);
+  const { animationsEnabled } = useTheme();
   return (
     <Modal
       transparent
       visible={visible}
-      animationType="fade"
+      animationType={animationsEnabled ? 'fade' : 'none'}
       onRequestClose={onCancel}
     >
       <Pressable style={styles.backdrop} onPress={onCancel}>
@@ -44,7 +41,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
           <Text style={styles.message}>{message}</Text>
 
           <View style={styles.buttonRow}>
-            <View style={{ flex: 1, marginRight: 8 }}>
+            <View style={styles.leftButton}>
               <GameButton
                 title={cancelLabel}
                 variant="outline"
@@ -52,7 +49,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
                 onPress={onCancel}
               />
             </View>
-            <View style={{ flex: 1, marginLeft: 8 }}>
+            <View style={styles.rightButton}>
               <GameButton
                 title={confirmLabel}
                 variant={isDestructive ? 'danger' : 'primary'}
@@ -67,44 +64,46 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: colors.overlay,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-  },
-  modalCard: {
-    width: '100%',
-    maxWidth: 380,
-    backgroundColor: colors.cardBackgroundElevated,
-    borderRadius: 24,
-    padding: 24,
-    borderWidth: 1.5,
-    borderColor: colors.cardBorderHighlight,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.6,
-    shadowRadius: 20,
-    elevation: 10,
-  },
-  title: {
-    ...typography.h3,
-    color: colors.primaryText,
-    marginBottom: 10,
-    textAlign: 'center',
-  },
-  message: {
-    ...typography.bodyMedium,
-    color: colors.secondaryText,
-    marginBottom: 24,
-    textAlign: 'center',
-    lineHeight: 22,
-  },
-  buttonRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-});
-
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    leftButton: { flex: 1, marginRight: 8 },
+    rightButton: { flex: 1, marginLeft: 8 },
+    backdrop: {
+      flex: 1,
+      backgroundColor: colors.overlay,
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: 24,
+    },
+    modalCard: {
+      width: '100%',
+      maxWidth: 380,
+      backgroundColor: colors.cardBackgroundElevated,
+      borderRadius: 24,
+      padding: 24,
+      borderWidth: 1.5,
+      borderColor: colors.cardBorderHighlight,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 10 },
+      shadowOpacity: 0.6,
+      shadowRadius: 20,
+      elevation: 10,
+    },
+    title: {
+      ...typography.h3,
+      color: colors.primaryText,
+      marginBottom: 10,
+      textAlign: 'center',
+    },
+    message: {
+      ...typography.bodyMedium,
+      color: colors.secondaryText,
+      marginBottom: 24,
+      textAlign: 'center',
+      lineHeight: 22,
+    },
+    buttonRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+    },
+  });

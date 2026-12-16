@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // In-memory fallback if AsyncStorage native module is unavailable
 const memoryStorage = new Map<string, string>();
+const pendingWrites = new Map<string, Promise<void>>();
 
 export const STORAGE_KEYS = {
   STATS: '@tictactoe_stats_v1',
@@ -11,6 +12,8 @@ export const STORAGE_KEYS = {
 
 export const storageService = {
   async getItem<T>(key: string, defaultValue: T): Promise<T> {
+    const pending = pendingWrites.get(key);
+    if (pending) await pending;
     try {
       if (AsyncStorage && typeof AsyncStorage.getItem === 'function') {
         const item = await AsyncStorage.getItem(key);
@@ -38,13 +41,19 @@ export const storageService = {
     const stringValue = JSON.stringify(value);
     memoryStorage.set(key, stringValue);
 
-    try {
-      if (AsyncStorage && typeof AsyncStorage.setItem === 'function') {
-        await AsyncStorage.setItem(key, stringValue);
+    const pending = pendingWrites.get(key) ?? Promise.resolve();
+    const write = pending.then(async () => {
+      try {
+        if (AsyncStorage && typeof AsyncStorage.setItem === 'function') {
+          await AsyncStorage.setItem(key, stringValue);
+        }
+      } catch {
+        // Memory fallback was already written.
       }
-    } catch {
-      // Memory fallback was already written
-    }
+    });
+    pendingWrites.set(key, write);
+    await write;
+    if (pendingWrites.get(key) === write) pendingWrites.delete(key);
   },
 
   async removeItem(key: string): Promise<void> {

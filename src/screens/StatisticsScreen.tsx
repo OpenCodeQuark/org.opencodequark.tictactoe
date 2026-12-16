@@ -1,13 +1,8 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  Pressable,
-} from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { GameStats, DifficultyStats } from '../engine/gameTypes';
-import { colors } from '../theme/colors';
+import { useTheme, useThemedStyles } from '../theme/ThemeContext';
+import type { Palette } from '../theme/colors';
 import { typography } from '../theme/typography';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { StatCard } from '../components/StatCard';
@@ -25,12 +20,15 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({
   onBack,
   onResetStats,
 }) => {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [showResetModal, setShowResetModal] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
 
   const renderDifficultyRow = (
     label: string,
     diffStats: DifficultyStats,
-    color: string
+    color: string,
   ) => {
     const rate =
       diffStats.games > 0
@@ -70,7 +68,6 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({
     <View style={styles.container}>
       <ScreenHeader
         title="Statistics"
-        subtitle="PERFORMANCE METRICS"
         onBack={onBack}
         rightAction={
           stats.totalGames > 0 ? (
@@ -79,6 +76,8 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({
                 hapticsService.trigger('light');
                 setShowResetModal(true);
               }}
+              accessibilityRole="button"
+              accessibilityLabel="Reset statistics"
               style={styles.resetBtn}
             >
               <Text style={styles.resetBtnText}>RESET</Text>
@@ -93,14 +92,14 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({
       >
         {/* Primary Highlights */}
         <View style={styles.section}>
-          <Text style={styles.sectionHeader}>MATCH OVERVIEW</Text>
+          <Text style={styles.sectionHeader}>Overview</Text>
           <View style={styles.statGrid}>
             <StatCard
               label="TOTAL GAMES"
               value={stats.totalGames}
               accentColor={colors.primaryAccent}
             />
-            <View style={{ width: 10 }} />
+            <View style={styles.horizontalGap} />
             <StatCard
               label="WIN RATE"
               value={`${stats.winRate}%`}
@@ -108,19 +107,44 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({
             />
           </View>
 
-          <View style={[styles.statGrid, { marginTop: 10 }]}>
+          {stats.totalGames > 0 && (
+            <View
+              accessible
+              accessibilityLabel={`${stats.wins} wins, ${stats.losses} losses, ${stats.draws} draws`}
+              style={styles.outcomesTrack}
+            >
+              {[
+                { value: stats.wins, color: colors.success },
+                { value: stats.losses, color: colors.danger },
+                { value: stats.draws, color: colors.warning },
+              ]
+                .filter(item => item.value > 0)
+                .map(item => (
+                  <View
+                    key={item.color}
+                    style={{ flex: item.value, backgroundColor: item.color }}
+                  />
+                ))}
+            </View>
+          )}
+          {stats.totalGames === 0 && (
+            <Text style={styles.emptyText}>
+              Play a game to start tracking your results.
+            </Text>
+          )}
+          <View style={[styles.statGrid, styles.rowGap]}>
             <StatCard
               label="WINS"
               value={stats.wins}
               accentColor={colors.success}
             />
-            <View style={{ width: 10 }} />
+            <View style={styles.horizontalGap} />
             <StatCard
               label="LOSSES"
               value={stats.losses}
               accentColor={colors.danger}
             />
-            <View style={{ width: 10 }} />
+            <View style={styles.horizontalGap} />
             <StatCard
               label="DRAWS"
               value={stats.draws}
@@ -131,7 +155,7 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({
 
         {/* Streaks */}
         <View style={styles.section}>
-          <Text style={styles.sectionHeader}>STREAKS</Text>
+          <Text style={styles.sectionHeader}>Streaks</Text>
           <View style={styles.statGrid}>
             <StatCard
               label="CURRENT STREAK"
@@ -139,7 +163,7 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({
               subValue="wins"
               accentColor={colors.primaryAccent}
             />
-            <View style={{ width: 10 }} />
+            <View style={styles.horizontalGap} />
             <StatCard
               label="BEST STREAK"
               value={stats.bestStreak}
@@ -151,7 +175,7 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({
 
         {/* Modes Breakdown */}
         <View style={styles.section}>
-          <Text style={styles.sectionHeader}>MODES BREAKDOWN</Text>
+          <Text style={styles.sectionHeader}>Game modes</Text>
           <View style={styles.statGrid}>
             <StatCard
               label="VS FRIENDS (PVP)"
@@ -159,7 +183,7 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({
               subValue="matches"
               accentColor={colors.primaryAccent}
             />
-            <View style={{ width: 10 }} />
+            <View style={styles.horizontalGap} />
             <StatCard
               label="VS AI (BOT)"
               value={stats.aiGames}
@@ -171,12 +195,38 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({
 
         {/* AI Difficulty Performance */}
         <View style={styles.section}>
-          <Text style={styles.sectionHeader}>AI DIFFICULTY BREAKDOWN</Text>
-          {renderDifficultyRow('EASY DIFFICULTY', stats.easyStats, colors.success)}
-          <View style={{ height: 10 }} />
-          {renderDifficultyRow('MEDIUM DIFFICULTY', stats.mediumStats, colors.warning)}
-          <View style={{ height: 10 }} />
-          {renderDifficultyRow('HARD (UNBEATABLE)', stats.hardStats, colors.danger)}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showDetails }}
+            onPress={() => setShowDetails(value => !value)}
+            style={styles.detailsButton}
+          >
+            <Text style={styles.sectionHeader}>AI difficulty breakdown</Text>
+            <Text style={styles.detailsToggle}>
+              {showDetails ? 'Hide −' : 'Show +'}
+            </Text>
+          </Pressable>
+          {showDetails && (
+            <>
+              {renderDifficultyRow(
+                'EASY DIFFICULTY',
+                stats.easyStats,
+                colors.success,
+              )}
+              <View style={styles.verticalGap} />
+              {renderDifficultyRow(
+                'MEDIUM DIFFICULTY',
+                stats.mediumStats,
+                colors.warning,
+              )}
+              <View style={styles.verticalGap} />
+              {renderDifficultyRow(
+                'HARD (UNBEATABLE)',
+                stats.hardStats,
+                colors.danger,
+              )}
+            </>
+          )}
         </View>
       </ScrollView>
 
@@ -198,85 +248,113 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  resetBtn: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-    backgroundColor: colors.cardBackground,
-    borderWidth: 1,
-    borderColor: colors.danger,
-  },
-  resetBtnText: {
-    ...typography.caption,
-    fontSize: 10,
-    color: colors.danger,
-    fontWeight: '800',
-  },
-  scrollContent: {
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 36,
-  },
-  section: {
-    marginBottom: 24,
-  },
-  sectionHeader: {
-    ...typography.caption,
-    color: colors.mutedText,
-    marginBottom: 10,
-    fontSize: 11,
-  },
-  statGrid: {
-    flexDirection: 'row',
-  },
-  diffCard: {
-    backgroundColor: colors.cardBackground,
-    borderRadius: 16,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-  },
-  diffHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  diffTitle: {
-    ...typography.caption,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-  },
-  diffGames: {
-    ...typography.caption,
-    color: colors.secondaryText,
-    fontSize: 10,
-  },
-  diffStatsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  diffStatCol: {
-    alignItems: 'center',
-    flex: 1,
-  },
-  diffStatVal: {
-    ...typography.h4,
-    fontSize: 16,
-    color: colors.primaryText,
-    marginBottom: 2,
-  },
-  diffStatLabel: {
-    ...typography.caption,
-    color: colors.mutedText,
-    fontSize: 9,
-  },
-});
-
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    horizontalGap: { width: 10 },
+    verticalGap: { height: 10 },
+    rowGap: { marginTop: 10 },
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    resetBtn: {
+      minHeight: 44,
+      justifyContent: 'center',
+      paddingHorizontal: 8,
+      borderRadius: 8,
+      backgroundColor: colors.cardBackground,
+      borderWidth: 1,
+      borderColor: colors.danger,
+    },
+    resetBtnText: {
+      ...typography.caption,
+      fontSize: 10,
+      color: colors.danger,
+      fontWeight: '800',
+    },
+    scrollContent: {
+      width: '100%',
+      maxWidth: 680,
+      alignSelf: 'center',
+      paddingHorizontal: 20,
+      paddingTop: 16,
+      paddingBottom: 36,
+    },
+    section: {
+      marginBottom: 24,
+    },
+    sectionHeader: {
+      ...typography.h4,
+      color: colors.primaryText,
+      marginBottom: 10,
+      fontSize: 16,
+    },
+    outcomesTrack: {
+      height: 10,
+      borderRadius: 5,
+      marginTop: 12,
+      flexDirection: 'row',
+      overflow: 'hidden',
+      gap: 2,
+    },
+    emptyText: {
+      ...typography.bodySmall,
+      color: colors.secondaryText,
+      marginTop: 12,
+    },
+    detailsButton: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      minHeight: 48,
+      gap: 8,
+    },
+    detailsToggle: { ...typography.bodyMedium, color: colors.primaryAccent },
+    statGrid: {
+      flexDirection: 'row',
+    },
+    diffCard: {
+      backgroundColor: colors.cardBackground,
+      borderRadius: 16,
+      padding: 14,
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+    },
+    diffHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 10,
+    },
+    diffTitle: {
+      ...typography.caption,
+      fontSize: 11,
+      fontWeight: '800',
+      letterSpacing: 0.5,
+    },
+    diffGames: {
+      ...typography.caption,
+      color: colors.secondaryText,
+      fontSize: 10,
+    },
+    diffStatsRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+    diffStatCol: {
+      alignItems: 'center',
+      flex: 1,
+    },
+    diffStatVal: {
+      ...typography.h4,
+      fontSize: 16,
+      color: colors.primaryText,
+      marginBottom: 2,
+    },
+    diffStatLabel: {
+      ...typography.caption,
+      color: colors.mutedText,
+      fontSize: 9,
+    },
+  });

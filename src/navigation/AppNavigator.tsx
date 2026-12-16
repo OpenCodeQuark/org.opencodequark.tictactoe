@@ -6,7 +6,7 @@ import {
   GameSetupParams,
   PlayerSymbol,
 } from '../engine/gameTypes';
-import { colors } from '../theme/colors';
+import { useTheme } from '../theme/ThemeContext';
 import { SplashScreen } from '../screens/SplashScreen';
 import { HomeScreen } from '../screens/HomeScreen';
 import { GameSetupScreen } from '../screens/GameSetupScreen';
@@ -18,25 +18,35 @@ import { useGameStats } from '../hooks/useGameStats';
 import { useGameHistory } from '../hooks/useGameHistory';
 import { useSettings } from '../hooks/useSettings';
 
-export const AppNavigator: React.FC = () => {
+export const AppNavigator: React.FC<{
+  preferences: ReturnType<typeof useSettings>;
+}> = ({ preferences }) => {
+  const { colors } = useTheme();
   const [currentScreen, setCurrentScreen] = useState<RootScreen>('Splash');
   const [setupMode, setSetupMode] = useState<GameMode>('pvp');
-  const [activeGameParams, setActiveGameParams] = useState<GameSetupParams | null>(null);
+  const [activeGameParams, setActiveGameParams] =
+    useState<GameSetupParams | null>(null);
 
-  const { stats, recordGameResult, resetStats } = useGameStats();
-  const { history, addHistoryItem, clearHistory } = useGameHistory();
-  const { settings, updateSetting } = useSettings();
+  const {
+    stats,
+    loaded: statsLoaded,
+    recordGameResult,
+    resetStats,
+  } = useGameStats();
+  const {
+    history,
+    loaded: historyLoaded,
+    addHistoryItem,
+    clearHistory,
+  } = useGameHistory();
+  const { settings, updateSetting } = preferences;
 
   // Hardware Back Button Handler
   useEffect(() => {
+    if (currentScreen === 'Game') return;
     const onBackPress = () => {
       if (currentScreen === 'Home' || currentScreen === 'Splash') {
         return false; // Exit app
-      }
-      if (currentScreen === 'Game') {
-        // Handled inside GameScreen modal or fallback to Home
-        setCurrentScreen('Home');
-        return true;
       }
       setCurrentScreen('Home');
       return true;
@@ -44,7 +54,7 @@ export const AppNavigator: React.FC = () => {
 
     const subscription = BackHandler.addEventListener(
       'hardwareBackPress',
-      onBackPress
+      onBackPress,
     );
     return () => subscription.remove();
   }, [currentScreen]);
@@ -54,17 +64,25 @@ export const AppNavigator: React.FC = () => {
     setCurrentScreen('GameSetup');
   }, []);
 
-  const handleStartGame = useCallback((params: GameSetupParams) => {
-    setActiveGameParams(params);
-    setCurrentScreen('Game');
-  }, []);
+  const handleStartGame = useCallback(
+    (params: GameSetupParams) => {
+      setActiveGameParams(params);
+      if (params.player1Name) updateSetting('player1Name', params.player1Name);
+      if (params.mode === 'pvp' && params.player2Name)
+        updateSetting('player2Name', params.player2Name);
+      setCurrentScreen('Game');
+    },
+    [updateSetting],
+  );
 
   const handleRecordHistory = useCallback(
     (winner: PlayerSymbol | 'draw', movesCount: number) => {
       if (!activeGameParams) return;
 
       const p1Name = activeGameParams.player1Name || 'Player 1';
-      const p2Name = activeGameParams.player2Name || (activeGameParams.mode === 'ai' ? 'AI' : 'Player 2');
+      const p2Name =
+        activeGameParams.player2Name ||
+        (activeGameParams.mode === 'ai' ? 'AI' : 'Player 2');
       const p1Symbol = activeGameParams.player1Symbol || 'X';
 
       // Record to history list
@@ -82,21 +100,23 @@ export const AppNavigator: React.FC = () => {
         winner,
         activeGameParams.mode,
         activeGameParams.difficulty,
-        p1Symbol
+        p1Symbol,
       );
     },
-    [activeGameParams, addHistoryItem, recordGameResult]
+    [activeGameParams, addHistoryItem, recordGameResult],
   );
 
+  const finishSplash = useCallback(() => setCurrentScreen('Home'), []);
   return (
-    <View style={styles.container}>
-      {currentScreen === 'Splash' && (
-        <SplashScreen onFinish={() => setCurrentScreen('Home')} />
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {currentScreen === 'Splash' && statsLoaded && historyLoaded && (
+        <SplashScreen onFinish={finishSplash} />
       )}
 
       {currentScreen === 'Home' && (
         <HomeScreen
           stats={stats}
+          playerName={settings.player1Name}
           onSelectMode={handleSelectMode}
           onOpenHistory={() => setCurrentScreen('History')}
           onOpenStats={() => setCurrentScreen('Statistics')}
@@ -107,6 +127,8 @@ export const AppNavigator: React.FC = () => {
       {currentScreen === 'GameSetup' && (
         <GameSetupScreen
           mode={setupMode}
+          defaultPlayer1Name={settings.player1Name}
+          defaultPlayer2Name={settings.player2Name}
           onBack={() => setCurrentScreen('Home')}
           onStartGame={handleStartGame}
         />
@@ -152,7 +174,5 @@ export const AppNavigator: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
   },
 });
-

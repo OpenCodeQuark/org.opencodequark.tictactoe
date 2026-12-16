@@ -8,11 +8,17 @@ import {
   TextStyle,
   View,
 } from 'react-native';
-import { colors } from '../theme/colors';
+import { useTheme, useThemedStyles } from '../theme/ThemeContext';
+import type { Palette } from '../theme/colors';
 import { typography } from '../theme/typography';
 import { hapticsService } from '../services/hapticsService';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger' | 'ghost';
+export type ButtonVariant =
+  | 'primary'
+  | 'secondary'
+  | 'outline'
+  | 'danger'
+  | 'ghost';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 interface GameButtonProps {
@@ -38,9 +44,12 @@ export const GameButton: React.FC<GameButtonProps> = ({
   textStyle,
   fullWidth = false,
 }) => {
+  const { colors, animationsEnabled } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const scaleAnim = useRef(new Animated.Value(1)).current;
 
   const handlePressIn = () => {
+    if (!animationsEnabled) return;
     if (disabled) return;
     Animated.spring(scaleAnim, {
       toValue: 0.96,
@@ -49,6 +58,7 @@ export const GameButton: React.FC<GameButtonProps> = ({
   };
 
   const handlePressOut = () => {
+    if (!animationsEnabled) return;
     Animated.spring(scaleAnim, {
       toValue: 1,
       friction: 4,
@@ -77,7 +87,7 @@ export const GameButton: React.FC<GameButtonProps> = ({
             elevation: 6,
           },
           text: {
-            color: colors.primaryText,
+            color: colors.onAccent,
           },
         };
       case 'secondary':
@@ -113,7 +123,7 @@ export const GameButton: React.FC<GameButtonProps> = ({
             elevation: 4,
           },
           text: {
-            color: colors.primaryText,
+            color: colors.onAccent,
           },
         };
       case 'ghost':
@@ -156,7 +166,7 @@ export const GameButton: React.FC<GameButtonProps> = ({
     <Animated.View
       style={[
         { transform: [{ scale: scaleAnim }] },
-        fullWidth && { width: '100%' },
+        fullWidth && styles.fullWidth,
         style,
       ]}
     >
@@ -166,12 +176,13 @@ export const GameButton: React.FC<GameButtonProps> = ({
         onPress={handlePress}
         disabled={disabled}
         accessibilityRole="button"
+        accessibilityState={{ disabled }}
         style={[
           styles.buttonBase,
           vStyles.btn,
           sStyles.btn,
           disabled && styles.disabledBtn,
-          fullWidth && { width: '100%' },
+          fullWidth && styles.fullWidth,
         ]}
       >
         <View style={styles.contentRow}>
@@ -193,31 +204,33 @@ export const GameButton: React.FC<GameButtonProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  buttonBase: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  contentRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconContainer: {
-    marginRight: 8,
-  },
-  textBase: {
-    ...typography.button,
-  },
-  disabledBtn: {
-    backgroundColor: '#17223A',
-    borderColor: '#233252',
-    opacity: 0.5,
-    shadowOpacity: 0,
-    elevation: 0,
-  },
-  disabledText: {
-    color: colors.disabledText,
-  },
-});
-
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    fullWidth: { width: '100%' },
+    buttonBase: {
+      minHeight: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    contentRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    iconContainer: {
+      marginRight: 8,
+    },
+    textBase: {
+      ...typography.button,
+    },
+    disabledBtn: {
+      backgroundColor: colors.cardBackground,
+      borderColor: colors.cardBorder,
+      opacity: 0.5,
+      shadowOpacity: 0,
+      elevation: 0,
+    },
+    disabledText: {
+      color: colors.disabledText,
+    },
+  });

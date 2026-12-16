@@ -1,7 +1,8 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { AIDifficulty } from '../engine/gameTypes';
-import { colors } from '../theme/colors';
+import { useTheme, useThemedStyles } from '../theme/ThemeContext';
+import type { Palette } from '../theme/colors';
 import { typography } from '../theme/typography';
 import { hapticsService } from '../services/hapticsService';
 
@@ -18,7 +19,7 @@ interface DifficultyOption {
   color: string;
 }
 
-const OPTIONS: DifficultyOption[] = [
+const getOptions = (colors: Palette): DifficultyOption[] => [
   {
     key: 'easy',
     title: 'Easy',
@@ -46,27 +47,28 @@ export const DifficultySelector: React.FC<DifficultySelectorProps> = ({
   selected,
   onSelect,
 }) => {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.container}>
-      {OPTIONS.map(opt => {
+      {getOptions(colors).map(opt => {
         const isSelected = selected === opt.key;
         return (
           <Pressable
             key={opt.key}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: isSelected }}
             onPress={() => {
               hapticsService.trigger('light');
               onSelect(opt.key);
             }}
             style={[
               styles.optionCard,
+              isSelected && styles.selectedShadow,
               isSelected && {
                 borderColor: opt.color,
-                backgroundColor: 'rgba(23, 34, 58, 0.95)',
+                backgroundColor: colors.cardBackgroundElevated,
                 shadowColor: opt.color,
-                shadowOffset: { width: 0, height: 2 },
-                shadowOpacity: 0.4,
-                shadowRadius: 8,
-                elevation: 4,
               },
             ]}
           >
@@ -75,7 +77,10 @@ export const DifficultySelector: React.FC<DifficultySelectorProps> = ({
                 <View
                   style={[
                     styles.radioIndicator,
-                    isSelected && { borderColor: opt.color, backgroundColor: opt.color },
+                    isSelected && {
+                      borderColor: opt.color,
+                      backgroundColor: opt.color,
+                    },
                   ]}
                 />
                 <Text style={styles.titleText}>{opt.title}</Text>
@@ -84,13 +89,21 @@ export const DifficultySelector: React.FC<DifficultySelectorProps> = ({
               <View
                 style={[
                   styles.badge,
-                  { backgroundColor: isSelected ? opt.color : 'rgba(255, 255, 255, 0.08)' },
+                  {
+                    backgroundColor: isSelected
+                      ? opt.color
+                      : colors.neutralTint,
+                  },
                 ]}
               >
                 <Text
                   style={[
                     styles.badgeText,
-                    { color: isSelected ? '#090D1A' : colors.secondaryText },
+                    {
+                      color: isSelected
+                        ? colors.onAccent
+                        : colors.secondaryText,
+                    },
                   ]}
                 >
                   {opt.badge}
@@ -106,56 +119,62 @@ export const DifficultySelector: React.FC<DifficultySelectorProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    marginVertical: 8,
-    gap: 10,
-  },
-  optionCard: {
-    backgroundColor: colors.cardBackground,
-    borderRadius: 16,
-    padding: 14,
-    borderWidth: 1.5,
-    borderColor: colors.cardBorder,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  titleGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  radioIndicator: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    borderWidth: 2,
-    borderColor: colors.secondaryText,
-    marginRight: 10,
-  },
-  titleText: {
-    ...typography.h4,
-    fontSize: 16,
-    color: colors.primaryText,
-  },
-  badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-  },
-  badgeText: {
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-  },
-  descText: {
-    ...typography.bodySmall,
-    color: colors.secondaryText,
-    marginLeft: 24,
-    fontSize: 12,
-  },
-});
-
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    selectedShadow: {
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.4,
+      shadowRadius: 8,
+      elevation: 4,
+    },
+    container: {
+      marginVertical: 8,
+      gap: 10,
+    },
+    optionCard: {
+      backgroundColor: colors.cardBackground,
+      borderRadius: 16,
+      padding: 14,
+      borderWidth: 1.5,
+      borderColor: colors.cardBorder,
+    },
+    headerRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 4,
+    },
+    titleGroup: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    radioIndicator: {
+      width: 14,
+      height: 14,
+      borderRadius: 7,
+      borderWidth: 2,
+      borderColor: colors.secondaryText,
+      marginRight: 10,
+    },
+    titleText: {
+      ...typography.h4,
+      fontSize: 16,
+      color: colors.primaryText,
+    },
+    badge: {
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: 6,
+    },
+    badgeText: {
+      fontSize: 10,
+      fontWeight: '800',
+      letterSpacing: 0.5,
+    },
+    descText: {
+      ...typography.bodySmall,
+      color: colors.secondaryText,
+      marginLeft: 24,
+      fontSize: 12,
+    },
+  });

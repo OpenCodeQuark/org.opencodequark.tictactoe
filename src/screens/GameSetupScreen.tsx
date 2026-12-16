@@ -16,7 +16,8 @@ import {
   FirstTurnChoice,
   GameSetupParams,
 } from '../engine/gameTypes';
-import { colors } from '../theme/colors';
+import { useTheme, useThemedStyles } from '../theme/ThemeContext';
+import type { Palette } from '../theme/colors';
 import { typography } from '../theme/typography';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { DifficultySelector } from '../components/DifficultySelector';
@@ -26,19 +27,29 @@ import { hapticsService } from '../services/hapticsService';
 
 interface GameSetupScreenProps {
   mode: GameMode;
+  defaultPlayer1Name?: string;
+  defaultPlayer2Name?: string;
   onBack: () => void;
   onStartGame: (params: GameSetupParams) => void;
 }
 
 export const GameSetupScreen: React.FC<GameSetupScreenProps> = ({
   mode,
+  defaultPlayer1Name,
+  defaultPlayer2Name,
   onBack,
   onStartGame,
 }) => {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const isPvP = mode === 'pvp';
 
-  const [player1Name, setPlayer1Name] = useState(isPvP ? 'Player 1' : 'You');
-  const [player2Name, setPlayer2Name] = useState(isPvP ? 'Player 2' : 'AI Master');
+  const [player1Name, setPlayer1Name] = useState(
+    defaultPlayer1Name || (isPvP ? 'Player 1' : 'You'),
+  );
+  const [player2Name, setPlayer2Name] = useState(
+    isPvP ? defaultPlayer2Name || 'Player 2' : 'AI Master',
+  );
   const [player1Symbol, setPlayer1Symbol] = useState<PlayerSymbol>('X');
   const [difficulty, setDifficulty] = useState<AIDifficulty>('medium');
   const [firstTurn, setFirstTurn] = useState<FirstTurnChoice>('player1');
@@ -88,20 +99,19 @@ export const GameSetupScreen: React.FC<GameSetupScreenProps> = ({
               return (
                 <Pressable
                   key={symbol}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: isSelected }}
                   onPress={() => {
                     hapticsService.trigger('light');
                     setPlayer1Symbol(symbol);
                   }}
                   style={[
                     styles.symbolCard,
+                    isSelected && styles.selectedShadow,
                     isSelected && {
                       borderColor: activeColor,
-                      backgroundColor: 'rgba(23, 34, 58, 0.95)',
+                      backgroundColor: colors.cardBackgroundElevated,
                       shadowColor: activeColor,
-                      shadowOffset: { width: 0, height: 4 },
-                      shadowOpacity: 0.5,
-                      shadowRadius: 10,
-                      elevation: 6,
                     },
                   ]}
                 >
@@ -109,7 +119,7 @@ export const GameSetupScreen: React.FC<GameSetupScreenProps> = ({
                   <Text
                     style={[
                       styles.symbolLabel,
-                      isSelected && { color: activeColor, fontWeight: '700' },
+                      isSelected && { color: activeColor },
                     ]}
                   >
                     Play as {symbol}
@@ -129,6 +139,7 @@ export const GameSetupScreen: React.FC<GameSetupScreenProps> = ({
             </Text>
             <TextInput
               style={styles.textInput}
+              accessibilityLabel={isPvP ? 'Player 1 name' : 'Your name'}
               value={player1Name}
               onChangeText={setPlayer1Name}
               placeholder="Enter name"
@@ -138,10 +149,11 @@ export const GameSetupScreen: React.FC<GameSetupScreenProps> = ({
           </View>
 
           {isPvP && (
-            <View style={[styles.inputGroup, { marginTop: 12 }]}>
+            <View style={[styles.inputGroup, styles.secondInput]}>
               <Text style={styles.inputLabel}>Player 2 Name</Text>
               <TextInput
                 style={styles.textInput}
+                accessibilityLabel="Player 2 name"
                 value={player2Name}
                 onChangeText={setPlayer2Name}
                 placeholder="Enter name"
@@ -163,43 +175,43 @@ export const GameSetupScreen: React.FC<GameSetupScreenProps> = ({
           </View>
         )}
 
-        {/* First Turn Choice (PvP mode only) */}
-        {isPvP && (
-          <View style={styles.section}>
-            <Text style={styles.sectionLabel}>WHO PLAYS FIRST?</Text>
-            <View style={styles.turnRow}>
-              {[
-                { key: 'player1', label: 'Player 1' },
-                { key: 'random', label: 'Random' },
-                { key: 'player2', label: 'Player 2' },
-              ].map(opt => {
-                const isSelected = firstTurn === opt.key;
-                return (
-                  <Pressable
-                    key={opt.key}
-                    onPress={() => {
-                      hapticsService.trigger('light');
-                      setFirstTurn(opt.key as FirstTurnChoice);
-                    }}
+        {/* First Turn Choice */}
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>WHO PLAYS FIRST?</Text>
+          <View style={styles.turnRow}>
+            {[
+              { key: 'player1', label: isPvP ? 'Player 1' : 'You' },
+              { key: 'random', label: 'Random' },
+              { key: 'player2', label: isPvP ? 'Player 2' : 'AI' },
+            ].map(opt => {
+              const isSelected = firstTurn === opt.key;
+              return (
+                <Pressable
+                  key={opt.key}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: isSelected }}
+                  onPress={() => {
+                    hapticsService.trigger('light');
+                    setFirstTurn(opt.key as FirstTurnChoice);
+                  }}
+                  style={[
+                    styles.turnOption,
+                    isSelected && styles.turnOptionActive,
+                  ]}
+                >
+                  <Text
                     style={[
-                      styles.turnOption,
-                      isSelected && styles.turnOptionActive,
+                      styles.turnOptionText,
+                      isSelected && styles.turnOptionTextActive,
                     ]}
                   >
-                    <Text
-                      style={[
-                        styles.turnOptionText,
-                        isSelected && styles.turnOptionTextActive,
-                      ]}
-                    >
-                      {opt.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+                    {opt.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
-        )}
+        </View>
 
         {/* Start Game Action */}
         <View style={styles.bottomAction}>
@@ -216,94 +228,104 @@ export const GameSetupScreen: React.FC<GameSetupScreenProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  scrollContent: {
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 40,
-  },
-  section: {
-    marginBottom: 22,
-  },
-  sectionLabel: {
-    ...typography.caption,
-    color: colors.mutedText,
-    marginBottom: 10,
-    fontSize: 11,
-  },
-  symbolChoiceRow: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  symbolCard: {
-    flex: 1,
-    backgroundColor: colors.cardBackground,
-    borderRadius: 18,
-    borderWidth: 1.5,
-    borderColor: colors.cardBorder,
-    paddingVertical: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  symbolLabel: {
-    ...typography.caption,
-    color: colors.secondaryText,
-    marginTop: 8,
-    fontSize: 12,
-  },
-  inputGroup: {
-    backgroundColor: colors.cardBackground,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-    padding: 12,
-  },
-  inputLabel: {
-    ...typography.caption,
-    color: colors.mutedText,
-    fontSize: 10,
-    marginBottom: 4,
-  },
-  textInput: {
-    ...typography.bodyMedium,
-    color: colors.primaryText,
-    fontSize: 16,
-    paddingVertical: 4,
-  },
-  turnRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  turnOption: {
-    flex: 1,
-    backgroundColor: colors.cardBackground,
-    borderWidth: 1.5,
-    borderColor: colors.cardBorder,
-    borderRadius: 12,
-    paddingVertical: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  turnOptionActive: {
-    borderColor: colors.primaryAccent,
-    backgroundColor: 'rgba(128, 103, 255, 0.16)',
-  },
-  turnOptionText: {
-    ...typography.caption,
-    color: colors.secondaryText,
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  turnOptionTextActive: {
-    color: colors.primaryText,
-    fontWeight: '800',
-  },
-  bottomAction: {
-    marginTop: 10,
-  },
-});
-
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    selectedShadow: {
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.5,
+      shadowRadius: 10,
+      elevation: 6,
+    },
+    secondInput: { marginTop: 12 },
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    scrollContent: {
+      width: '100%',
+      maxWidth: 680,
+      alignSelf: 'center',
+      paddingHorizontal: 20,
+      paddingTop: 16,
+      paddingBottom: 40,
+    },
+    section: {
+      marginBottom: 22,
+    },
+    sectionLabel: {
+      ...typography.caption,
+      color: colors.mutedText,
+      marginBottom: 10,
+      fontSize: 11,
+    },
+    symbolChoiceRow: {
+      flexDirection: 'row',
+      gap: 12,
+    },
+    symbolCard: {
+      flex: 1,
+      backgroundColor: colors.cardBackground,
+      borderRadius: 18,
+      borderWidth: 1.5,
+      borderColor: colors.cardBorder,
+      paddingVertical: 18,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    symbolLabel: {
+      ...typography.caption,
+      color: colors.secondaryText,
+      marginTop: 8,
+      fontSize: 12,
+    },
+    inputGroup: {
+      backgroundColor: colors.cardBackground,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+      padding: 12,
+    },
+    inputLabel: {
+      ...typography.caption,
+      color: colors.mutedText,
+      fontSize: 10,
+      marginBottom: 4,
+    },
+    textInput: {
+      ...typography.bodyMedium,
+      color: colors.primaryText,
+      fontSize: 16,
+      paddingVertical: 4,
+    },
+    turnRow: {
+      flexDirection: 'row',
+      gap: 8,
+    },
+    turnOption: {
+      flex: 1,
+      backgroundColor: colors.cardBackground,
+      borderWidth: 1.5,
+      borderColor: colors.cardBorder,
+      borderRadius: 12,
+      paddingVertical: 12,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    turnOptionActive: {
+      borderColor: colors.primaryAccent,
+      backgroundColor: colors.primaryAccentGlow,
+    },
+    turnOptionText: {
+      ...typography.caption,
+      color: colors.secondaryText,
+      fontSize: 11,
+      fontWeight: '600',
+    },
+    turnOptionTextActive: {
+      color: colors.primaryText,
+      fontWeight: '800',
+    },
+    bottomAction: {
+      marginTop: 10,
+    },
+  });

@@ -1,5 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
-import { GameStats, GameMode, AIDifficulty, PlayerSymbol } from '../engine/gameTypes';
+import {
+  GameStats,
+  GameMode,
+  AIDifficulty,
+  PlayerSymbol,
+} from '../engine/gameTypes';
 import { storageService, STORAGE_KEYS } from '../services/storageService';
 
 const DEFAULT_DIFFICULTY_STATS = {
@@ -32,7 +37,7 @@ export function useGameStats() {
     async function loadStats() {
       const stored = await storageService.getItem<GameStats>(
         STORAGE_KEYS.STATS,
-        DEFAULT_STATS
+        DEFAULT_STATS,
       );
       setStats(stored);
       setLoaded(true);
@@ -40,12 +45,16 @@ export function useGameStats() {
     loadStats();
   }, []);
 
+  useEffect(() => {
+    if (loaded) storageService.setItem(STORAGE_KEYS.STATS, stats);
+  }, [loaded, stats]);
+
   const recordGameResult = useCallback(
     async (
       winner: PlayerSymbol | 'draw',
       mode: GameMode,
       difficulty?: AIDifficulty,
-      player1Symbol: PlayerSymbol = 'X'
+      player1Symbol: PlayerSymbol = 'X',
     ) => {
       setStats(prev => {
         const next: GameStats = {
@@ -72,6 +81,7 @@ export function useGameStats() {
           next.bestStreak = Math.max(next.currentStreak, prev.bestStreak);
         } else if (isDraw) {
           next.draws = prev.draws + 1;
+          next.currentStreak = 0;
         } else if (isLoss) {
           next.losses = prev.losses + 1;
           next.currentStreak = 0;
@@ -95,11 +105,10 @@ export function useGameStats() {
         next.winRate =
           decisiveGames > 0 ? Math.round((next.wins / decisiveGames) * 100) : 0;
 
-        storageService.setItem(STORAGE_KEYS.STATS, next);
         return next;
       });
     },
-    []
+    [],
   );
 
   const resetStats = useCallback(async () => {
@@ -110,7 +119,6 @@ export function useGameStats() {
       hardStats: { ...DEFAULT_DIFFICULTY_STATS },
     };
     setStats(cleared);
-    await storageService.setItem(STORAGE_KEYS.STATS, cleared);
   }, []);
 
   return {
@@ -120,4 +128,3 @@ export function useGameStats() {
     resetStats,
   };
 }
-

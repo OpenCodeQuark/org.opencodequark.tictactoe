@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { StyleSheet, Animated } from 'react-native';
 import { WinInfo } from '../engine/gameTypes';
-import { colors } from '../theme/colors';
+import { useTheme } from '../theme/ThemeContext';
 
 interface WinningLineProps {
   winInfo: WinInfo | null;
@@ -18,18 +18,22 @@ export const WinningLine: React.FC<WinningLineProps> = ({
   gap,
   cellSize,
 }) => {
+  const { colors, animationsEnabled } = useTheme();
   const lineAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     if (winInfo) {
-      lineAnim.setValue(0);
-      Animated.timing(lineAnim, {
+      lineAnim.setValue(animationsEnabled ? 0 : 1);
+      if (!animationsEnabled) return;
+      const animation = Animated.timing(lineAnim, {
         toValue: 1,
         duration: 350,
         useNativeDriver: true,
-      }).start();
+      });
+      animation.start();
+      return () => animation.stop();
     }
-  }, [winInfo, lineAnim]);
+  }, [winInfo, lineAnim, animationsEnabled]);
 
   if (!winInfo) return null;
 
@@ -44,7 +48,8 @@ export const WinningLine: React.FC<WinningLineProps> = ({
 
   if (direction === 'horizontal') {
     const row = Math.floor(line[0] / 3);
-    const top = padding + row * (cellSize + gap) + cellSize / 2 - lineThickness / 2;
+    const top =
+      padding + row * (cellSize + gap) + cellSize / 2 - lineThickness / 2;
     styleByDirection = {
       top,
       left: padding + 6,
@@ -54,7 +59,8 @@ export const WinningLine: React.FC<WinningLineProps> = ({
     };
   } else if (direction === 'vertical') {
     const col = line[0] % 3;
-    const left = padding + col * (cellSize + gap) + cellSize / 2 - lineThickness / 2;
+    const left =
+      padding + col * (cellSize + gap) + cellSize / 2 - lineThickness / 2;
     styleByDirection = {
       left,
       top: padding + 6,
@@ -70,10 +76,7 @@ export const WinningLine: React.FC<WinningLineProps> = ({
       left: boardSize / 2 - length / 2,
       width: length,
       height: lineThickness,
-      transform: [
-        { rotate: '45deg' },
-        { scaleX: lineAnim },
-      ],
+      transform: [{ rotate: '45deg' }, { scaleX: lineAnim }],
     };
   } else if (direction === 'diagonal-anti') {
     // 2 -> 4 -> 6 (top-right to bottom-left)
@@ -83,10 +86,7 @@ export const WinningLine: React.FC<WinningLineProps> = ({
       left: boardSize / 2 - length / 2,
       width: length,
       height: lineThickness,
-      transform: [
-        { rotate: '-45deg' },
-        { scaleX: lineAnim },
-      ],
+      transform: [{ rotate: '-45deg' }, { scaleX: lineAnim }],
     };
   }
 

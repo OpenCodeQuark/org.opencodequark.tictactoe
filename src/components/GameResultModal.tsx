@@ -1,13 +1,8 @@
 import React, { useEffect, useRef } from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  StyleSheet,
-  Animated,
-} from 'react-native';
+import { Modal, View, Text, StyleSheet, Animated } from 'react-native';
 import { PlayerSymbol, GameMode } from '../engine/gameTypes';
-import { colors } from '../theme/colors';
+import { useTheme, useThemedStyles } from '../theme/ThemeContext';
+import type { Palette } from '../theme/colors';
 import { typography } from '../theme/typography';
 import { AnimatedSymbol } from './AnimatedSymbol';
 import { GameButton } from './GameButton';
@@ -35,14 +30,21 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
   onRematch,
   onHome,
 }) => {
+  const { colors, animationsEnabled } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const scaleAnim = useRef(new Animated.Value(0.7)).current;
   const opacityAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
+    if (visible && !animationsEnabled) {
+      scaleAnim.setValue(1);
+      opacityAnim.setValue(1);
+      return;
+    }
     if (visible) {
       scaleAnim.setValue(0.7);
       opacityAnim.setValue(0);
-      Animated.parallel([
+      const entrance = Animated.parallel([
         Animated.spring(scaleAnim, {
           toValue: 1,
           friction: 6,
@@ -54,19 +56,17 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
           duration: 250,
           useNativeDriver: true,
         }),
-      ]).start();
+      ]);
+      entrance.start();
+      return () => entrance.stop();
     }
-  }, [visible, scaleAnim, opacityAnim]);
+  }, [visible, scaleAnim, opacityAnim, animationsEnabled]);
 
   if (!visible || !winner) return null;
 
   const isDraw = winner === 'draw';
   const isPlayer1Winner = winner === player1Symbol;
-  const winnerName = isDraw
-    ? ''
-    : isPlayer1Winner
-    ? player1Name
-    : player2Name;
+  const winnerName = isDraw ? '' : isPlayer1Winner ? player1Name : player2Name;
 
   const title = isDraw
     ? "IT'S A DRAW!"
@@ -91,7 +91,12 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
     : colors.playerO;
 
   return (
-    <Modal transparent visible={visible} animationType="none">
+    <Modal
+      transparent
+      visible={visible}
+      animationType="none"
+      onRequestClose={onHome}
+    >
       <View style={styles.backdrop}>
         <Animated.View
           style={[
@@ -108,16 +113,28 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
           <View
             style={[
               styles.iconWrapper,
-              { backgroundColor: isDraw ? colors.warningBg : colors.cardBackground },
+              {
+                backgroundColor: isDraw
+                  ? colors.warningBg
+                  : colors.cardBackground,
+              },
             ]}
           >
             {isDraw ? (
               <View style={styles.drawGraphic}>
-                <View style={[styles.drawBar, { backgroundColor: colors.warning }]} />
-                <View style={[styles.drawBar, { backgroundColor: colors.warning }]} />
+                <View
+                  style={[styles.drawBar, { backgroundColor: colors.warning }]}
+                />
+                <View
+                  style={[styles.drawBar, { backgroundColor: colors.warning }]}
+                />
               </View>
             ) : (
-              <AnimatedSymbol symbol={winner as PlayerSymbol} size={48} isWinning={true} />
+              <AnimatedSymbol
+                symbol={winner as PlayerSymbol}
+                size={48}
+                isWinning={true}
+              />
             )}
           </View>
 
@@ -131,7 +148,15 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
               <Text style={styles.scoreName} numberOfLines={1}>
                 {player1Name}
               </Text>
-              <Text style={[styles.scoreVal, { color: colors.playerX }]}>
+              <Text
+                style={[
+                  styles.scoreVal,
+                  {
+                    color:
+                      player1Symbol === 'X' ? colors.playerX : colors.playerO,
+                  },
+                ]}
+              >
                 {scores.player1}
               </Text>
             </View>
@@ -144,7 +169,15 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
               <Text style={styles.scoreName} numberOfLines={1}>
                 {player2Name}
               </Text>
-              <Text style={[styles.scoreVal, { color: colors.playerO }]}>
+              <Text
+                style={[
+                  styles.scoreVal,
+                  {
+                    color:
+                      player1Symbol === 'X' ? colors.playerO : colors.playerX,
+                  },
+                ]}
+              >
                 {scores.player2}
               </Text>
             </View>
@@ -159,7 +192,7 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
               fullWidth
               onPress={onRematch}
             />
-            <View style={{ height: 10 }} />
+            <View style={styles.actionGap} />
             <GameButton
               title="Back to Home"
               variant="ghost"
@@ -174,98 +207,99 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: colors.overlay,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  card: {
-    width: '100%',
-    maxWidth: 380,
-    backgroundColor: colors.cardBackgroundElevated,
-    borderRadius: 28,
-    padding: 24,
-    alignItems: 'center',
-    borderWidth: 2,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.7,
-    shadowRadius: 24,
-    elevation: 12,
-  },
-  iconWrapper: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 16,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
-  },
-  drawGraphic: {
-    height: 28,
-    justifyContent: 'space-between',
-  },
-  drawBar: {
-    width: 32,
-    height: 4,
-    borderRadius: 2,
-  },
-  title: {
-    ...typography.h2,
-    fontSize: 24,
-    textAlign: 'center',
-    marginBottom: 6,
-    letterSpacing: 0.5,
-  },
-  subtitle: {
-    ...typography.bodyMedium,
-    color: colors.secondaryText,
-    textAlign: 'center',
-    marginBottom: 20,
-    paddingHorizontal: 8,
-  },
-  scoreContainer: {
-    width: '100%',
-    backgroundColor: colors.cardBackground,
-    borderRadius: 16,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 24,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-  },
-  scoreCol: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  scoreName: {
-    ...typography.caption,
-    color: colors.secondaryText,
-    fontSize: 11,
-    marginBottom: 4,
-  },
-  scoreVal: {
-    ...typography.statNumber,
-    fontSize: 22,
-  },
-  scoreDivider: {
-    paddingHorizontal: 8,
-    alignItems: 'center',
-  },
-  drawsVal: {
-    ...typography.caption,
-    color: colors.mutedText,
-    fontSize: 9,
-  },
-  actionsCol: {
-    width: '100%',
-  },
-});
-
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    actionGap: { height: 10 },
+    backdrop: {
+      flex: 1,
+      backgroundColor: colors.overlay,
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: 20,
+    },
+    card: {
+      width: '100%',
+      maxWidth: 380,
+      backgroundColor: colors.cardBackgroundElevated,
+      borderRadius: 28,
+      padding: 24,
+      alignItems: 'center',
+      borderWidth: 2,
+      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 0.7,
+      shadowRadius: 24,
+      elevation: 12,
+    },
+    iconWrapper: {
+      width: 80,
+      height: 80,
+      borderRadius: 40,
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginBottom: 16,
+      borderWidth: 1.5,
+      borderColor: colors.cardBorder,
+    },
+    drawGraphic: {
+      height: 28,
+      justifyContent: 'space-between',
+    },
+    drawBar: {
+      width: 32,
+      height: 4,
+      borderRadius: 2,
+    },
+    title: {
+      ...typography.h2,
+      fontSize: 24,
+      textAlign: 'center',
+      marginBottom: 6,
+      letterSpacing: 0.5,
+    },
+    subtitle: {
+      ...typography.bodyMedium,
+      color: colors.secondaryText,
+      textAlign: 'center',
+      marginBottom: 20,
+      paddingHorizontal: 8,
+    },
+    scoreContainer: {
+      width: '100%',
+      backgroundColor: colors.cardBackground,
+      borderRadius: 16,
+      paddingVertical: 12,
+      paddingHorizontal: 16,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 24,
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+    },
+    scoreCol: {
+      flex: 1,
+      alignItems: 'center',
+    },
+    scoreName: {
+      ...typography.caption,
+      color: colors.secondaryText,
+      fontSize: 11,
+      marginBottom: 4,
+    },
+    scoreVal: {
+      ...typography.statNumber,
+      fontSize: 22,
+    },
+    scoreDivider: {
+      paddingHorizontal: 8,
+      alignItems: 'center',
+    },
+    drawsVal: {
+      ...typography.caption,
+      color: colors.mutedText,
+      fontSize: 9,
+    },
+    actionsCol: {
+      width: '100%',
+    },
+  });

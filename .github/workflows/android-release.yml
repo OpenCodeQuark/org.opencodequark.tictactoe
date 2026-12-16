@@ -21,8 +21,8 @@ jobs:
     timeout-minutes: 60
     env:
       CI: 'true'
-      ANDROID_VERSION_CODE: ${{ github.run_number }}
-      ANDROID_VERSION_NAME: 1.0.${{ github.run_number }}
+      ANDROID_VERSION_CODE: 8
+      ANDROID_VERSION_NAME: 1.0.8
     steps:
       - uses: actions/checkout@v4
         with:
@@ -79,7 +79,7 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon --stacktrace --info :app:assembleRelease :app:bundleRelease
+          ./gradlew --no-daemon --stacktrace :app:assembleRelease :app:bundleRelease
       - name: Verify output and upload certificate
         env:
           EXPECTED_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -89,18 +89,24 @@ jobs:
           AAB=android/app/build/outputs/bundle/release/app-release.aab
           test -s "$APK"
           test -s "$AAB"
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK"
-          keytool -list -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$EXPECTED_ALIAS" | grep -F "$EXPECTED_ALIAS"
+          APK_CERT=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK")
+          EXPECTED_CERT=$(keytool -exportcert -keystore "$ANDROID_KEYSTORE_PATH" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$EXPECTED_ALIAS" | sha256sum | cut -d' ' -f1)
+          grep -Fi "certificate SHA-256 digest: $EXPECTED_CERT" <<< "$APK_CERT"
+          jarsigner -verify "$AAB"
+          AAB_CERT=$(keytool -printcert -jarfile "$AAB" | awk '/SHA256:/ {gsub(":", "", $2); print tolower($2)}')
+          grep -Fx "$EXPECTED_CERT" <<< "$AAB_CERT"
+          BADGING=$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK")
+          grep -F "versionCode='$ANDROID_VERSION_CODE' versionName='$ANDROID_VERSION_NAME'" <<< "$BADGING"
           mkdir -p release-assets
-          cp "$APK" "release-assets/tictactoe-${GITHUB_RUN_NUMBER}.apk"
-          cp "$AAB" "release-assets/tictactoe-${GITHUB_RUN_NUMBER}.aab"
+          cp "$APK" "release-assets/tictactoe-${ANDROID_VERSION_NAME}.apk"
+          cp "$AAB" "release-assets/tictactoe-${ANDROID_VERSION_NAME}.aab"
           (cd release-assets && sha256sum *.apk *.aab > SHA256SUMS.txt)
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          TAG="android-v1.0.${GITHUB_RUN_NUMBER}"
+          TAG="android-v${ANDROID_VERSION_NAME}"
           cat > "$RUNNER_TEMP/release-notes.md" <<EOF
           Version Name: ${ANDROID_VERSION_NAME}
           Version Code (Build Number): ${ANDROID_VERSION_CODE}

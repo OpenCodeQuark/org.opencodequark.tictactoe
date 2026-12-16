@@ -1,12 +1,7 @@
 import React, { useEffect, useRef } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Animated,
-  Pressable,
-} from 'react-native';
-import { colors } from '../theme/colors';
+import { View, Text, StyleSheet, Animated, Pressable } from 'react-native';
+import { useTheme, useThemedStyles } from '../theme/ThemeContext';
+import type { Palette } from '../theme/colors';
 import { typography } from '../theme/typography';
 import { AnimatedSymbol } from '../components/AnimatedSymbol';
 
@@ -15,6 +10,8 @@ interface SplashScreenProps {
 }
 
 export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinish }) => {
+  const styles = useThemedStyles(createStyles);
+  const { animationsEnabled } = useTheme();
   const logoScale = useRef(new Animated.Value(0.4)).current;
   const logoOpacity = useRef(new Animated.Value(0)).current;
   const textTranslate = useRef(new Animated.Value(20)).current;
@@ -23,8 +20,12 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinish }) => {
   const floatAnim2 = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
+    if (!animationsEnabled) {
+      onFinish();
+      return;
+    }
     // Entrance animation
-    Animated.parallel([
+    const entrance = Animated.parallel([
       Animated.spring(logoScale, {
         toValue: 1,
         friction: 5,
@@ -49,7 +50,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinish }) => {
         delay: 250,
         useNativeDriver: true,
       }),
-    ]).start();
+    ]);
+    entrance.start();
 
     // Subtle floating loop
     const floatLoop = Animated.loop(
@@ -78,7 +80,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinish }) => {
             useNativeDriver: true,
           }),
         ]),
-      ])
+      ]),
     );
     floatLoop.start();
 
@@ -89,8 +91,18 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinish }) => {
     return () => {
       clearTimeout(timer);
       floatLoop.stop();
+      entrance.stop();
     };
-  }, [logoScale, logoOpacity, textOpacity, textTranslate, floatAnim1, floatAnim2, onFinish]);
+  }, [
+    logoScale,
+    logoOpacity,
+    textOpacity,
+    textTranslate,
+    floatAnim1,
+    floatAnim2,
+    onFinish,
+    animationsEnabled,
+  ]);
 
   return (
     <Pressable style={styles.container} onPress={onFinish}>
@@ -147,7 +159,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinish }) => {
         ]}
       >
         <Text style={styles.appTitle}>TICTACTOE NEO</Text>
-        <Text style={styles.subtitle}>PREMIUM EDITION</Text>
+        <Text style={styles.subtitle}>PLAY OFFLINE</Text>
       </Animated.View>
 
       {/* Footer loading indicator hint */}
@@ -158,87 +170,87 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinish }) => {
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-    justifyContent: 'center',
-    alignItems: 'center',
-    position: 'relative',
-    overflow: 'hidden',
-  },
-  floatingSymbol1: {
-    position: 'absolute',
-    top: '18%',
-    left: '12%',
-    opacity: 0.22,
-  },
-  floatingSymbol2: {
-    position: 'absolute',
-    bottom: '22%',
-    right: '12%',
-    opacity: 0.22,
-  },
-  logoContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 28,
-  },
-  logoBadge: {
-    width: 120,
-    height: 120,
-    borderRadius: 36,
-    backgroundColor: colors.cardBackground,
-    borderWidth: 2,
-    borderColor: colors.cardBorderHighlight,
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: colors.primaryAccent,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.6,
-    shadowRadius: 20,
-    elevation: 12,
-  },
-  logoGrid: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  logoCell: {
-    padding: 4,
-  },
-  logoCellDivider: {
-    width: 2,
-    height: 36,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    marginHorizontal: 4,
-  },
-  titleContainer: {
-    alignItems: 'center',
-  },
-  appTitle: {
-    ...typography.h1,
-    fontSize: 28,
-    color: colors.primaryText,
-    letterSpacing: 2,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-  subtitle: {
-    ...typography.caption,
-    color: colors.secondaryAccent,
-    letterSpacing: 3,
-    marginTop: 6,
-    fontSize: 12,
-  },
-  footer: {
-    position: 'absolute',
-    bottom: 40,
-  },
-  tapHint: {
-    ...typography.caption,
-    color: colors.mutedText,
-    letterSpacing: 1,
-    fontSize: 11,
-  },
-});
-
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+      justifyContent: 'center',
+      alignItems: 'center',
+      position: 'relative',
+      overflow: 'hidden',
+    },
+    floatingSymbol1: {
+      position: 'absolute',
+      top: '18%',
+      left: '12%',
+      opacity: 0.22,
+    },
+    floatingSymbol2: {
+      position: 'absolute',
+      bottom: '22%',
+      right: '12%',
+      opacity: 0.22,
+    },
+    logoContainer: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 28,
+    },
+    logoBadge: {
+      width: 120,
+      height: 120,
+      borderRadius: 36,
+      backgroundColor: colors.cardBackground,
+      borderWidth: 2,
+      borderColor: colors.cardBorderHighlight,
+      justifyContent: 'center',
+      alignItems: 'center',
+      shadowColor: colors.primaryAccent,
+      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 0.6,
+      shadowRadius: 20,
+      elevation: 12,
+    },
+    logoGrid: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    logoCell: {
+      padding: 4,
+    },
+    logoCellDivider: {
+      width: 2,
+      height: 36,
+      backgroundColor: colors.cardBorder,
+      marginHorizontal: 4,
+    },
+    titleContainer: {
+      alignItems: 'center',
+    },
+    appTitle: {
+      ...typography.h1,
+      fontSize: 28,
+      color: colors.primaryText,
+      letterSpacing: 2,
+      fontWeight: '900',
+      textAlign: 'center',
+    },
+    subtitle: {
+      ...typography.caption,
+      color: colors.secondaryAccent,
+      letterSpacing: 3,
+      marginTop: 6,
+      fontSize: 12,
+    },
+    footer: {
+      position: 'absolute',
+      bottom: 40,
+    },
+    tapHint: {
+      ...typography.caption,
+      color: colors.mutedText,
+      letterSpacing: 1,
+      fontSize: 11,
+    },
+  });
