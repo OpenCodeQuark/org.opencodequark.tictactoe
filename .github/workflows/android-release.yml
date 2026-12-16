@@ -88,8 +88,12 @@ jobs:
           TAG="android-v1.0.${GITHUB_RUN_NUMBER}"
           gh release create "$TAG" release-assets/* \
             --target "$GITHUB_SHA" \
-            --title "Android v1.0.${GITHUB_RUN_NUMBER}" \
-            --notes "Automated signed Android release from main at ${GITHUB_SHA}. APK for direct installation; AAB for Google Play upload. Source archives are automatically included by GitHub." \
+            --title "Android v${ANDROID_VERSION_NAME} (Version Code ${ANDROID_VERSION_CODE})" \
+            --notes "Version Name: ${ANDROID_VERSION_NAME}
+Version Code (Build Number): ${ANDROID_VERSION_CODE}
+Commit: ${GITHUB_SHA}
+
+Signed APK for direct installation and signed AAB for Google Play upload. Source ZIP and TAR.GZ archives are included automatically by GitHub." \
             --latest
       - name: Remove signing key
         if: always()
