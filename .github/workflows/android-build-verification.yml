@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 60
     env:
       CI: 'true'
-      ANDROID_VERSION_CODE: 2
-      ANDROID_VERSION_NAME: 1.0.1
+      ANDROID_VERSION_CODE: 8
+      ANDROID_VERSION_NAME: 1.0.8
     steps:
       - uses: actions/checkout@v4
         with:
