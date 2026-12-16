@@ -24,9 +24,7 @@ export const StatCard: React.FC<StatCardProps> = ({
   return (
     <View style={styles.card}>
       <View style={styles.topRow}>
-        <Text style={styles.label} numberOfLines={1}>
-          {label}
-        </Text>
+        <Text style={styles.label}>{label}</Text>
         {icon && <Text style={styles.icon}>{icon}</Text>}
       </View>
       <View style={styles.valueRow}>
@@ -54,11 +52,6 @@ const createStyles = (colors: Palette) =>
       alignItems: 'flex-start',
       justifyContent: 'space-between',
       minHeight: 76,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.25,
-      shadowRadius: 6,
-      elevation: 3,
     },
     topRow: {
       flexDirection: 'row',
@@ -69,7 +62,8 @@ const createStyles = (colors: Palette) =>
     },
     label: {
       ...typography.caption,
-      fontSize: 10,
+      flexShrink: 1,
+      fontSize: 11,
       color: colors.secondaryText,
       fontWeight: '700',
       letterSpacing: 0.5,
@@ -79,6 +73,7 @@ const createStyles = (colors: Palette) =>
     },
     valueRow: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       alignItems: 'baseline',
     },
     value: {

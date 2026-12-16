@@ -1,10 +1,9 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
-import { useTheme, useThemedStyles } from '../theme/ThemeContext';
+import { useThemedStyles } from '../theme/ThemeContext';
 import type { Palette } from '../theme/colors';
 import { typography } from '../theme/typography';
 import { GameModeCard } from '../components/GameModeCard';
-import { StatCard } from '../components/StatCard';
 import { AnimatedSymbol } from '../components/AnimatedSymbol';
 import { GameStats, GameMode } from '../engine/gameTypes';
 import { hapticsService } from '../services/hapticsService';
@@ -20,22 +19,16 @@ interface HomeScreenProps {
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   stats,
-  playerName,
   onSelectMode,
   onOpenHistory,
   onOpenStats,
   onOpenSettings,
 }) => {
-  const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
   const winRatePercent = Math.min(100, Math.max(0, stats.winRate));
 
   return (
     <View style={styles.container}>
-      {/* Ambient background glow orbs */}
-      <View style={styles.ambientOrb1} pointerEvents="none" />
-      <View style={styles.ambientOrb2} pointerEvents="none" />
-
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -47,11 +40,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <AnimatedSymbol symbol="X" size={18} animate={false} />
             </View>
             <View>
-              <Text style={styles.brandText}>TICTACTOE NEO</Text>
-              <View style={styles.statusPillRow}>
-                <View style={styles.onlineDot} />
-                <Text style={styles.onlineText}>READY TO PLAY</Text>
-              </View>
+              <Text style={styles.brandText}>TicTacToe Neo</Text>
+              <Text style={styles.onlineText}>Play offline</Text>
             </View>
           </View>
 
@@ -82,13 +72,38 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </View>
         </View>
 
+        {/* Game Mode Cards */}
+        <View style={styles.modeSection}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Play</Text>
+          </View>
+
+          <GameModeCard
+            mode="pvp"
+            tag="2 PLAYERS"
+            title="Play with Friends"
+            subtitle="Pass and play on the same device with custom rules"
+            onPress={() => onSelectMode('pvp')}
+          />
+
+          <GameModeCard
+            mode="ai"
+            tag="SOLO"
+            title="Play with AI"
+            subtitle="Choose easy, medium, or unbeaten hard mode"
+            onPress={() => onSelectMode('ai')}
+          />
+        </View>
+
         {/* Hero Player Progress Card */}
         <View style={styles.heroCard}>
           <View style={styles.heroTopRow}>
             <View>
-              <Text style={styles.welcomeSubtitle}>YOUR PROGRESS</Text>
+              <Text style={styles.welcomeSubtitle}>Your progress</Text>
               <Text style={styles.welcomeTitle}>
-                {playerName ? `Hi, ${playerName}` : 'Ready to play?'}
+                {stats.totalGames === 0
+                  ? 'No games yet'
+                  : `${stats.totalGames} games`}
               </Text>
             </View>
             <View style={styles.rateBadge}>
@@ -108,79 +123,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <Text style={styles.heroMetaText}>
               {stats.wins} Wins • {stats.losses} Losses • {stats.draws} Ties
             </Text>
-            <Text style={styles.heroTotalText}>{stats.totalGames} Matches</Text>
-          </View>
-        </View>
-
-        {/* Game Mode Cards */}
-        <View style={styles.modeSection}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>CHOOSE CHALLENGE</Text>
-          </View>
-
-          <GameModeCard
-            mode="pvp"
-            tag="LOCAL 1V1"
-            title="Play with Friends"
-            subtitle="Pass and play on the same device with custom rules"
-            onPress={() => onSelectMode('pvp')}
-          />
-
-          <GameModeCard
-            mode="ai"
-            tag="MINIMAX ENGINE"
-            title="Play with AI"
-            subtitle="Choose easy, medium, or unbeaten hard mode"
-            onPress={() => onSelectMode('ai')}
-          />
-        </View>
-
-        {/* Quick Stats Grid */}
-        <View style={styles.statsSection}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>PERFORMANCE SNAPSHOT</Text>
-            <Pressable
-              onPress={() => {
-                hapticsService.trigger('light');
-                onOpenStats();
-              }}
-              hitSlop={8}
-            >
-              <Text style={styles.viewAllText}>Analytics ›</Text>
-            </Pressable>
-          </View>
-
-          <View style={styles.statsRow}>
-            <StatCard
-              label="GAMES"
-              value={stats.totalGames}
-              accentColor={colors.primaryAccent}
-              icon="🎮"
-            />
-            <View style={styles.gapHorizontal} />
-            <StatCard
-              label="WINS"
-              value={stats.wins}
-              accentColor={colors.success}
-              icon="🏆"
-            />
-          </View>
-
-          <View style={[styles.statsRow, styles.gapVertical]}>
-            <StatCard
-              label="WIN RATE"
-              value={`${stats.winRate}%`}
-              accentColor={colors.secondaryAccent}
-              icon="⚡"
-            />
-            <View style={styles.gapHorizontal} />
-            <StatCard
-              label="BEST STREAK"
-              value={stats.bestStreak}
-              subValue="wins"
-              accentColor={colors.warning}
-              icon="🔥"
-            />
           </View>
         </View>
 
@@ -194,7 +136,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             accessibilityRole="button"
             style={styles.navButton}
           >
-            <Text style={styles.navIcon}>📜</Text>
+            <Text style={styles.navIcon}>↺</Text>
             <View>
               <Text style={styles.navButtonTitle}>Match History</Text>
               <Text style={styles.navButtonSub}>Review past games</Text>
@@ -209,10 +151,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             accessibilityRole="button"
             style={styles.navButton}
           >
-            <Text style={styles.navIcon}>📊</Text>
+            <Text style={styles.navIcon}>↗</Text>
             <View>
               <Text style={styles.navButtonTitle}>Statistics</Text>
-              <Text style={styles.navButtonSub}>Deep metrics & tiers</Text>
+              <Text style={styles.navButtonSub}>Wins, streaks and more</Text>
             </View>
           </Pressable>
         </View>
@@ -329,8 +271,8 @@ const createStyles = (colors: Palette) =>
       color: colors.warning,
     },
     iconBtn: {
-      width: 42,
-      height: 42,
+      width: 48,
+      height: 48,
       borderRadius: 21,
       backgroundColor: colors.cardBackground,
       borderWidth: 1.5,

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -17,6 +17,7 @@ import { ScreenHeader } from '../components/ScreenHeader';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { hapticsService } from '../services/hapticsService';
 import { soundService } from '../services/soundService';
+import { getInstalledAppVersion } from '../services/appMetadata';
 
 interface SettingsScreenProps {
   settings: GameSettings;
@@ -38,6 +39,16 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 }) => {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
+  const [version, setVersion] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    let active = true;
+    getInstalledAppVersion().then(value => {
+      if (active) setVersion(value);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
   const [showResetModal, setShowResetModal] = useState(false);
   const [showClearModal, setShowClearModal] = useState(false);
 
@@ -58,14 +69,14 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
   return (
     <View style={styles.container}>
-      <ScreenHeader title="Settings" subtitle="PREFERENCES" onBack={onBack} />
+      <ScreenHeader title="Settings" onBack={onBack} />
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.section}>
-          <Text style={styles.sectionHeader}>APPEARANCE</Text>
+          <Text style={styles.sectionHeader}>Appearance</Text>
           <View style={styles.themeRow}>
             {(['system', 'light', 'dark'] as const).map(theme => (
               <Pressable
@@ -92,7 +103,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         </View>
         {/* Experience & Feedback */}
         <View style={styles.section}>
-          <Text style={styles.sectionHeader}>EXPERIENCE & FEEDBACK</Text>
+          <Text style={styles.sectionHeader}>Sound & feedback</Text>
 
           <View style={styles.settingsGroup}>
             {soundService.isAvailable() && (
@@ -164,7 +175,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
         {/* Data & Reset Actions */}
         <View style={styles.section}>
-          <Text style={styles.sectionHeader}>DATA & STORAGE</Text>
+          <Text style={styles.sectionHeader}>Data & storage</Text>
 
           <View style={styles.settingsGroup}>
             <Pressable
@@ -194,7 +205,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionHeader}>PLAYERS</Text>
+          <Text style={styles.sectionHeader}>Players</Text>
           <View style={styles.settingsGroup}>
             <View style={styles.infoRow}>
               <Text style={styles.infoKey}>Player 1</Text>
@@ -226,27 +237,24 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
         {/* About App */}
         <View style={styles.section}>
-          <Text style={styles.sectionHeader}>ABOUT APPLICATION</Text>
-
+          <Text style={styles.sectionHeader}>About</Text>
           <View style={styles.settingsGroup}>
-            <View style={styles.infoRow}>
-              <Text style={styles.infoKey}>App Name</Text>
-              <Text style={styles.infoVal}>TicTacToe Neo</Text>
+            <View style={styles.appIdentity}>
+              <View style={styles.appMark} accessible={false}>
+                <Text style={styles.markX}>×</Text>
+                <Text style={styles.markO}>○</Text>
+              </View>
+              <View style={styles.appIdentityText}>
+                <Text style={styles.appName}>TicTacToe Neo</Text>
+                <Text style={styles.settingDesc}>OpenCodeQuark</Text>
+              </View>
             </View>
             <View style={styles.divider} />
             <View style={styles.infoRow}>
-              <Text style={styles.infoKey}>Version</Text>
-              <Text style={styles.infoVal}>1.0.8 (8)</Text>
-            </View>
-            <View style={styles.divider} />
-            <View style={styles.infoRow}>
-              <Text style={styles.infoKey}>AI Engine</Text>
-              <Text style={styles.infoVal}>Minimax (Hard mode)</Text>
-            </View>
-            <View style={styles.divider} />
-            <View style={styles.infoRow}>
-              <Text style={styles.infoKey}>Developer</Text>
-              <Text style={styles.infoVal}>OpenCodeQuark</Text>
+              <Text style={styles.infoKey}>Installed version</Text>
+              <Text style={styles.infoVal}>
+                {version === undefined ? 'Loading…' : version ?? 'Unavailable'}
+              </Text>
             </View>
             <View style={styles.divider} />
             <Pressable
@@ -317,11 +325,30 @@ const createStyles = (colors: Palette) =>
       marginBottom: 24,
     },
     sectionHeader: {
-      ...typography.caption,
-      color: colors.mutedText,
+      ...typography.h4,
+      color: colors.primaryText,
       marginBottom: 10,
-      fontSize: 11,
+      fontSize: 16,
     },
+    appIdentity: {
+      padding: 16,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 14,
+    },
+    appMark: {
+      width: 52,
+      height: 52,
+      borderRadius: 16,
+      backgroundColor: '#17223A',
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    markX: { color: '#48C9FF', fontSize: 30, fontWeight: '800' },
+    markO: { color: '#FF79B8', fontSize: 26, fontWeight: '800' },
+    appIdentityText: { flex: 1 },
+    appName: { ...typography.h4, color: colors.primaryText },
     themeRow: { flexDirection: 'row', gap: 8 },
     themeOption: {
       flex: 1,
@@ -380,6 +407,8 @@ const createStyles = (colors: Palette) =>
     },
     actionTitle: {
       ...typography.bodyMedium,
+      flexShrink: 1,
+      marginRight: 12,
       fontSize: 15,
       color: colors.primaryText,
       fontWeight: '600',

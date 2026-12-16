@@ -23,6 +23,7 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
   const [showResetModal, setShowResetModal] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
 
   const renderDifficultyRow = (
     label: string,
@@ -67,7 +68,6 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({
     <View style={styles.container}>
       <ScreenHeader
         title="Statistics"
-        subtitle="PERFORMANCE METRICS"
         onBack={onBack}
         rightAction={
           stats.totalGames > 0 ? (
@@ -76,6 +76,8 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({
                 hapticsService.trigger('light');
                 setShowResetModal(true);
               }}
+              accessibilityRole="button"
+              accessibilityLabel="Reset statistics"
               style={styles.resetBtn}
             >
               <Text style={styles.resetBtnText}>RESET</Text>
@@ -90,7 +92,7 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({
       >
         {/* Primary Highlights */}
         <View style={styles.section}>
-          <Text style={styles.sectionHeader}>MATCH OVERVIEW</Text>
+          <Text style={styles.sectionHeader}>Overview</Text>
           <View style={styles.statGrid}>
             <StatCard
               label="TOTAL GAMES"
@@ -105,6 +107,31 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({
             />
           </View>
 
+          {stats.totalGames > 0 && (
+            <View
+              accessible
+              accessibilityLabel={`${stats.wins} wins, ${stats.losses} losses, ${stats.draws} draws`}
+              style={styles.outcomesTrack}
+            >
+              {[
+                { value: stats.wins, color: colors.success },
+                { value: stats.losses, color: colors.danger },
+                { value: stats.draws, color: colors.warning },
+              ]
+                .filter(item => item.value > 0)
+                .map(item => (
+                  <View
+                    key={item.color}
+                    style={{ flex: item.value, backgroundColor: item.color }}
+                  />
+                ))}
+            </View>
+          )}
+          {stats.totalGames === 0 && (
+            <Text style={styles.emptyText}>
+              Play a game to start tracking your results.
+            </Text>
+          )}
           <View style={[styles.statGrid, styles.rowGap]}>
             <StatCard
               label="WINS"
@@ -128,7 +155,7 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({
 
         {/* Streaks */}
         <View style={styles.section}>
-          <Text style={styles.sectionHeader}>STREAKS</Text>
+          <Text style={styles.sectionHeader}>Streaks</Text>
           <View style={styles.statGrid}>
             <StatCard
               label="CURRENT STREAK"
@@ -148,7 +175,7 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({
 
         {/* Modes Breakdown */}
         <View style={styles.section}>
-          <Text style={styles.sectionHeader}>MODES BREAKDOWN</Text>
+          <Text style={styles.sectionHeader}>Game modes</Text>
           <View style={styles.statGrid}>
             <StatCard
               label="VS FRIENDS (PVP)"
@@ -168,23 +195,37 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({
 
         {/* AI Difficulty Performance */}
         <View style={styles.section}>
-          <Text style={styles.sectionHeader}>AI DIFFICULTY BREAKDOWN</Text>
-          {renderDifficultyRow(
-            'EASY DIFFICULTY',
-            stats.easyStats,
-            colors.success,
-          )}
-          <View style={styles.verticalGap} />
-          {renderDifficultyRow(
-            'MEDIUM DIFFICULTY',
-            stats.mediumStats,
-            colors.warning,
-          )}
-          <View style={styles.verticalGap} />
-          {renderDifficultyRow(
-            'HARD (UNBEATABLE)',
-            stats.hardStats,
-            colors.danger,
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showDetails }}
+            onPress={() => setShowDetails(value => !value)}
+            style={styles.detailsButton}
+          >
+            <Text style={styles.sectionHeader}>AI difficulty breakdown</Text>
+            <Text style={styles.detailsToggle}>
+              {showDetails ? 'Hide −' : 'Show +'}
+            </Text>
+          </Pressable>
+          {showDetails && (
+            <>
+              {renderDifficultyRow(
+                'EASY DIFFICULTY',
+                stats.easyStats,
+                colors.success,
+              )}
+              <View style={styles.verticalGap} />
+              {renderDifficultyRow(
+                'MEDIUM DIFFICULTY',
+                stats.mediumStats,
+                colors.warning,
+              )}
+              <View style={styles.verticalGap} />
+              {renderDifficultyRow(
+                'HARD (UNBEATABLE)',
+                stats.hardStats,
+                colors.danger,
+              )}
+            </>
           )}
         </View>
       </ScrollView>
@@ -217,8 +258,9 @@ const createStyles = (colors: Palette) =>
       backgroundColor: colors.background,
     },
     resetBtn: {
+      minHeight: 44,
+      justifyContent: 'center',
       paddingHorizontal: 8,
-      paddingVertical: 4,
       borderRadius: 8,
       backgroundColor: colors.cardBackground,
       borderWidth: 1,
@@ -242,11 +284,32 @@ const createStyles = (colors: Palette) =>
       marginBottom: 24,
     },
     sectionHeader: {
-      ...typography.caption,
-      color: colors.mutedText,
+      ...typography.h4,
+      color: colors.primaryText,
       marginBottom: 10,
-      fontSize: 11,
+      fontSize: 16,
     },
+    outcomesTrack: {
+      height: 10,
+      borderRadius: 5,
+      marginTop: 12,
+      flexDirection: 'row',
+      overflow: 'hidden',
+      gap: 2,
+    },
+    emptyText: {
+      ...typography.bodySmall,
+      color: colors.secondaryText,
+      marginTop: 12,
+    },
+    detailsButton: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      minHeight: 48,
+      gap: 8,
+    },
+    detailsToggle: { ...typography.bodyMedium, color: colors.primaryAccent },
     statGrid: {
       flexDirection: 'row',
     },
