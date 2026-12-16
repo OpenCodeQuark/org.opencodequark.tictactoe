@@ -86,14 +86,18 @@ jobs:
         run: |
           set -euo pipefail
           TAG="android-v1.0.${GITHUB_RUN_NUMBER}"
+          cat > "$RUNNER_TEMP/release-notes.md" <<EOF
+          Version Name: ${ANDROID_VERSION_NAME}
+          Version Code (Build Number): ${ANDROID_VERSION_CODE}
+          Commit: ${GITHUB_SHA}
+
+          Signed APK for direct installation and signed AAB for Google Play upload.
+          GitHub automatically provides source ZIP and TAR.GZ archives.
+          EOF
           gh release create "$TAG" release-assets/* \
             --target "$GITHUB_SHA" \
             --title "Android v${ANDROID_VERSION_NAME} (Version Code ${ANDROID_VERSION_CODE})" \
-            --notes "Version Name: ${ANDROID_VERSION_NAME}
-Version Code (Build Number): ${ANDROID_VERSION_CODE}
-Commit: ${GITHUB_SHA}
-
-Signed APK for direct installation and signed AAB for Google Play upload. Source ZIP and TAR.GZ archives are included automatically by GitHub." \
+            --notes-file "$RUNNER_TEMP/release-notes.md" \
             --latest
       - name: Remove signing key
         if: always()
