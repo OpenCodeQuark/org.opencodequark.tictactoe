@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 60
     env:
       CI: 'true'
-      ANDROID_VERSION_CODE: ${{ github.run_number }}
-      ANDROID_VERSION_NAME: 1.0.${{ github.run_number }}
+      ANDROID_VERSION_CODE: 2
+      ANDROID_VERSION_NAME: 1.0.1
     steps:
       - uses: actions/checkout@v4
         with:
