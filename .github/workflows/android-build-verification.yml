@@ -78,7 +78,16 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon --stacktrace --info :app:assembleRelease :app:bundleRelease
+          set -o pipefail
+          ./gradlew --no-daemon --stacktrace --info :app:assembleRelease :app:bundleRelease 2>&1 | tee "$RUNNER_TEMP/android-gradle-build.log"
+      - name: Upload Gradle failure log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-gradle-failure-log
+          path: ${{ runner.temp }}/android-gradle-build.log
+          if-no-files-found: warn
+          retention-days: 7
       - name: Verify output and upload certificate
         env:
           EXPECTED_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
