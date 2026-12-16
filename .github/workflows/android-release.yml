@@ -35,13 +35,19 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      # ubuntu-latest includes Android SDK command-line tools; avoid a second SDK bootstrap.
-      - name: Check Android SDK availability
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-37 build-tools;37.0.0'
+          log-accepted-android-sdk-licenses: 'false'
+      - name: Diagnose Android toolchain
         run: |
-          test -n "${ANDROID_HOME:-}"
-          test -d "$ANDROID_HOME"
-          command -v sdkmanager
+          echo "JAVA_HOME=$JAVA_HOME"
+          java -version
+          echo "ANDROID_HOME=$ANDROID_HOME"
           sdkmanager --version
+          test -d "$ANDROID_HOME/platforms/android-37"
+          test -x "$ANDROID_HOME/build-tools/37.0.0/apksigner"
       - name: Install dependencies
         run: npm ci
       - name: Validate source
