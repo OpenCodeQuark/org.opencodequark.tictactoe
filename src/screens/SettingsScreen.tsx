@@ -154,7 +154,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             <View style={styles.divider} />
             <View style={styles.infoRow}>
               <Text style={styles.infoKey}>Version</Text>
-              <Text style={styles.infoVal}>1.0.1 (2)</Text>
+              <Text style={styles.infoVal}>1.0.8 (8)</Text>
             </View>
             <View style={styles.divider} />
             <View style={styles.infoRow}>
