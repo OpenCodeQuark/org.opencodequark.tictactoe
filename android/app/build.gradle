@@ -82,8 +82,8 @@ android {
         applicationId "org.OpenCodeQuark.tictactoe.neo"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode = Integer.parseInt(System.getenv("ANDROID_VERSION_CODE") ?: "2")
-        versionName = System.getenv("ANDROID_VERSION_NAME") ?: "1.0.1"
+        versionCode = Integer.parseInt(System.getenv("ANDROID_VERSION_CODE") ?: "8")
+        versionName = System.getenv("ANDROID_VERSION_NAME") ?: "1.0.8"
     }
     def releaseStorePath = System.getenv("ANDROID_KEYSTORE_PATH")
     def releaseStorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
