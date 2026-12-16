@@ -35,7 +35,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
+      # ubuntu-latest includes Android SDK command-line tools; avoid a second SDK bootstrap.
+      - name: Check Android SDK availability
+        run: |
+          test -n "${ANDROID_HOME:-}"
+          test -d "$ANDROID_HOME"
+          command -v sdkmanager
+          sdkmanager --version
       - name: Install dependencies
         run: npm ci
       - name: Validate source
